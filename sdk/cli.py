@@ -40,5 +40,7 @@ def execute(args: argparse.Namespace, client: httpx.Client) -> dict[str, object]
 
 def main() -> None:
     args = parser().parse_args()
-    with httpx.Client(base_url=args.api_url, timeout=10) as client:
+    session_cookie = os.getenv("CONTROL_PLANE_SESSION")
+    cookies = {"session": session_cookie} if session_cookie else None
+    with httpx.Client(base_url=args.api_url, timeout=10, cookies=cookies) as client:
         print(json.dumps(execute(args, client), sort_keys=True))

@@ -1,8 +1,10 @@
 import json
+import os
+from unittest.mock import patch
 
 import httpx
 
-from sdk.cli import execute, parser
+from sdk.cli import execute, main, parser
 from sdk.client import Client
 
 
@@ -45,3 +47,32 @@ def test_cpctl_commands_against_mocked_server() -> None:
         "/audit/verify",
     ]
     assert json.loads(seen[0][2]) == {"name": "worker"}
+
+
+def test_cpctl_passes_configured_session_cookie() -> None:
+    captured = {}
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def post(self, path, **kwargs):
+            return httpx.Response(200, json={"ok": True}, request=httpx.Request("POST", path))
+
+    with (
+        patch.dict(os.environ, {"CONTROL_PLANE_SESSION": "signed-session"}),
+        patch("sdk.cli.httpx.Client", FakeClient),
+        patch("sdk.cli.parser") as mocked_parser,
+    ):
+        mocked_parser.return_value.parse_args.return_value = parser().parse_args(
+            ["audit", "verify"]
+        )
+        main()
+
+    assert captured["cookies"] == {"session": "signed-session"}
