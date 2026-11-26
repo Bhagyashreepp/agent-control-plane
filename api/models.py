@@ -126,9 +126,11 @@ class Policy(TenantModel):
 class Approval(TenantModel):
     __tablename__ = "approvals"
     agent_id: Mapped[str] = mapped_column(ForeignKey("agents.id"), index=True)
+    tool_id: Mapped[str] = mapped_column(ForeignKey("tools.id"), index=True)
     requester_user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), index=True)
     approver_user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), index=True)
     status: Mapped[str] = mapped_column(String(32), default="pending")
+    request_payload: Mapped[str] = mapped_column(Text, default="{}")
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 

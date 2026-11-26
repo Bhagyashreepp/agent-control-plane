@@ -1,12 +1,16 @@
+from datetime import UTC, datetime, timedelta
+
 import jwt
 from fastapi import FastAPI, Header, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import select
 
 from api.agent_identity import validate_agent_token
+from api.approvals import notify_slack
 from api.audit import record_decision
 from api.database import SessionLocal
-from api.models import Grant, Tool, ToolVersion
+from api.models import Agent, Approval, Grant, Tool, ToolVersion
 from gateway.policy import evaluate_policy
 from gateway.tools import MOCK_TOOLS
 
@@ -99,8 +103,23 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
                     args=payload.args,
                     decision=decision,
                 )
+            agent = session.get(Agent, str(claims["agent_id"]))
+            approval = Approval(
+                org_id=str(claims["org_id"]),
+                agent_id=str(claims["agent_id"]),
+                tool_id=tool.id,
+                requester_user_id=agent.owner_user_id,
+                status="pending",
+                request_payload=payload.model_dump_json(),
+                expires_at=datetime.now(UTC) + timedelta(minutes=5),
+            )
+            session.add(approval)
             session.commit()
-            return {"decision": "require_approval"}
+            notify_slack(approval.id, tool.name)
+            return JSONResponse(
+                status_code=202,
+                content={"decision": "require_approval", "approval_id": approval.id},
+            )
         with session.begin_nested():
             record_decision(
                 session,

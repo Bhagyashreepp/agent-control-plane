@@ -96,11 +96,11 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 
 ## P4 Governance
 
-- [ ] **P4.1 — Approval workflow:** Paused calls, expiration, approver-only approve/reject operations, no self-approval, and Slack notification.
+- [x] **P4.1 — Approval workflow:** Paused calls, expiration, approver-only approve/reject operations, no self-approval, and Slack notification.
   - Acceptance: Approve, reject, timeout, authorization, and no-self-approval tests pass.
-  - Acceptance command:
-  - Result:
-  - Commit:
+  - Acceptance command: `.venv/bin/alembic upgrade head && .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/python -m pytest -q tests/test_approvals.py tests/test_permissions.py`
+  - Result: PASS — migration, lint, and format passed; 23 approve/reject/timeout/no-self-approval/notifier/authorization tests passed.
+  - Commit: `feat(P4.1): add approval workflow`
   - Blocked reason:
 
 - [ ] **P4.2 — Budgets and rate limits:** Redis limits for calls, tokens, and cost per agent.
