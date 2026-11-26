@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 
 import jwt
 from fastapi import FastAPI, Header, HTTPException
@@ -10,7 +11,8 @@ from api.agent_identity import validate_agent_token
 from api.approvals import notify_slack
 from api.audit import record_decision
 from api.database import SessionLocal
-from api.models import Agent, Approval, Grant, Tool, ToolVersion
+from api.models import Agent, Approval, Budget, Grant, Tool, ToolVersion
+from gateway.budgets import enforce_budget
 from gateway.policy import evaluate_policy
 from gateway.tools import MOCK_TOOLS
 
@@ -68,6 +70,22 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
                 )
             session.commit()
             raise HTTPException(status_code=403, detail="grant required")
+        budget = session.scalar(
+            select(Budget).where(
+                Budget.org_id == claims["org_id"], Budget.agent_id == claims["agent_id"]
+            )
+        )
+        if budget is not None:
+            reason = enforce_budget(
+                str(claims["agent_id"]),
+                tokens=int(payload.args.get("_tokens", 0)),
+                cost=Decimal(str(payload.args.get("_cost", 0))),
+                call_limit=budget.call_limit,
+                token_limit=budget.token_limit,
+                cost_limit=budget.cost_limit,
+            )
+            if reason:
+                raise HTTPException(status_code=429, detail=reason)
         version = session.scalar(
             select(ToolVersion)
             .where(ToolVersion.tool_id == tool.id)

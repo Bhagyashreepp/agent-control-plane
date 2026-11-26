@@ -103,11 +103,11 @@ SPEC dependency order and may not be merged, skipped, or reordered.
   - Commit: `feat(P4.1): add approval workflow`
   - Blocked reason:
 
-- [ ] **P4.2 — Budgets and rate limits:** Redis limits for calls, tokens, and cost per agent.
+- [x] **P4.2 — Budgets and rate limits:** Redis limits for calls, tokens, and cost per agent.
   - Acceptance: Calls, tokens, and cost limit tests pass with reason-bearing 429 responses.
-  - Acceptance command:
-  - Result:
-  - Commit:
+  - Acceptance command: `docker compose up --detach --wait redis && .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/python -m pytest -q tests/test_budgets.py`
+  - Result: PASS — Redis healthy; lint and format passed; call, token, and cost limit reasons verified.
+  - Commit: `feat(P4.2): enforce Redis agent budgets`
   - Blocked reason:
 
 - [ ] **P4.3 — Kill switch:** Agent revocation endpoint and per-call Redis revocation enforcement.
