@@ -72,6 +72,7 @@ services:
       retries: 20
     environment:
       DATABASE_URL: postgresql+psycopg://control_plane:local-development-only@postgres:5432/control_plane
+      REDIS_URL: redis://redis:6379/0
       AGENT_JWT_KEY_PATH: /run/keys/agent-jwt.pem
       OTEL_CONSOLE_EXPORTER: "1"
     volumes:
