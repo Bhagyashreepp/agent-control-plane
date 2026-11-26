@@ -24,12 +24,17 @@ def test_live_cpctl_routes_create_grant_and_verify_audit() -> None:
     client = TestClient(app)
     try:
         grant = client.post("/grants", json={"agent_id": agent_id, "tool_id": tool_id})
+        dashboard = client.get("/dashboard")
         audit = client.post("/audit/verify")
     finally:
         app.dependency_overrides.clear()
 
     assert grant.status_code == 201
     assert grant.json()["status"] == "created"
+    assert dashboard.status_code == 200
+    assert any(row["id"] == agent_id for row in dashboard.json()["agents"])
+    assert any(row["id"] == tool_id for row in dashboard.json()["tools"])
+    assert any(row["id"] == grant.json()["id"] for row in dashboard.json()["grants"])
     assert audit.status_code == 200
     assert audit.json()["valid"] is True
 

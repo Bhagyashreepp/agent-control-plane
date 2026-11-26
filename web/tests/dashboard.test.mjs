@@ -8,6 +8,16 @@ test("dashboard contains every required governance component", async () => {
   for (const label of ["Agents", "Tools", "Grants", "Policies", "Live audit log", "Approval queue", "Kill switch", "Access review", "Verify chain"]) assert.match(source, new RegExp(label));
 });
 
+test("dashboard contains no hardcoded sample metrics or audit rows", async () => {
+  const source = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  for (const sample of ["12 active", "8 registered", "24 scoped", "3 pending", "OPA policy v18", "build-agent", "release-agent", "support-agent"]) {
+    assert.doesNotMatch(source, new RegExp(sample.replaceAll(" ", "\\s+"), "i"));
+  }
+  assert.match(source, /fetch\(/);
+  assert.match(source, /No agents registered/);
+  assert.match(source, /No audit decisions recorded/);
+});
+
 test("production dashboard serves an end-to-end response", async () => {
   const server = spawn("node", [".next/standalone/server.js"], { cwd: new URL("..", import.meta.url), env: { ...process.env, PORT: "3210", HOSTNAME: "127.0.0.1" }, stdio: "ignore" });
   try {

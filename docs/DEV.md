@@ -23,6 +23,9 @@ Keycloak advertises the host-reachable `http://localhost:8080` issuer. The API r
 that same issuer through Docker's `host.docker.internal` address, preventing issuer
 mismatches during the authorization-code exchange.
 
+The dashboard proxies authenticated API and gateway requests server-side, so the
+host browser can use the same signed session cookie without cross-origin fetches.
+
 The local realm seeds one user for each application role:
 
 | Role | Username | Password |

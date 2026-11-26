@@ -1,11 +1,14 @@
+import secrets
+from decimal import Decimal
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select
 
+from api.agent_identity import hash_secret
 from api.database import SessionLocal
-from api.models import Agent, AgentVersion, Environment, Tool, ToolVersion
+from api.models import Agent, AgentCredential, AgentVersion, Budget, Environment, Tool, ToolVersion
 from api.permissions import Identity, require_permission
 
 router = APIRouter(prefix="/registry", tags=["registry"])
@@ -31,6 +34,16 @@ class VersionCreate(BaseModel):
 class ToolVersionCreate(BaseModel):
     risk_tier: Literal["read", "write", "destructive", "external"]
     endpoint: str
+
+
+class CredentialCreate(BaseModel):
+    client_id: str
+
+
+class BudgetCreate(BaseModel):
+    call_limit: int = 100
+    token_limit: int = 10_000
+    cost_limit: Decimal = Decimal("10")
 
 
 class RegistryItem(BaseModel):
@@ -91,6 +104,34 @@ def version_agent(
         session.add(row)
         session.flush()
         return {"id": row.id, "version": row.version, "environment": row.environment.value}
+
+
+@router.post("/agents/{agent_id}/credentials", status_code=status.HTTP_201_CREATED)
+def create_credential(
+    payload: CredentialCreate, agent_id: str, identity: AgentWriter
+) -> dict[str, str]:
+    secret = secrets.token_urlsafe(32)
+    with SessionLocal.begin() as session:
+        tenant_item(session, Agent, agent_id, identity.org_id)
+        row = AgentCredential(
+            org_id=identity.org_id,
+            agent_id=agent_id,
+            client_id=payload.client_id,
+            secret_hash=hash_secret(secret),
+        )
+        session.add(row)
+        session.flush()
+        return {"id": row.id, "client_id": row.client_id, "client_secret": secret}
+
+
+@router.post("/agents/{agent_id}/budget", status_code=status.HTTP_201_CREATED)
+def create_budget(payload: BudgetCreate, agent_id: str, identity: AgentWriter) -> dict[str, str]:
+    with SessionLocal.begin() as session:
+        tenant_item(session, Agent, agent_id, identity.org_id)
+        row = Budget(org_id=identity.org_id, agent_id=agent_id, **payload.model_dump())
+        session.add(row)
+        session.flush()
+        return {"id": row.id, "status": "created"}
 
 
 @router.post("/agents/{agent_id}/versions/{version}/promote")

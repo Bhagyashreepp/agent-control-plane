@@ -7,7 +7,7 @@ h1 { font-size: clamp(2.4rem, 6vw, 5rem); letter-spacing: -.06em; line-height: .
 h2 { margin: 4px 0 0; }
 .lede { color: #9cb0c3; font-size: 1.05rem; }
 .eyebrow { color: #70d9c4; font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
-button { border: 1px solid #35506b; background: #10243a; color: #e8f0f7; border-radius: 10px; padding: 10px 14px; font-weight: 700; }
+button, .button { border: 1px solid #35506b; background: #10243a; color: #e8f0f7; border-radius: 10px; padding: 10px 14px; font-weight: 700; text-decoration: none; cursor: pointer; }
 .primary { background: #70d9c4; color: #07111f; border: 0; }
 .danger { color: #ff9a96; border-color: #733b46; margin-top: 8px; }
 .status { display: flex; gap: 24px; flex-wrap: wrap; border-block: 1px solid #20384f; padding: 18px 0; margin: 38px 0 24px; color: #aec0d0; font-size: .82rem; }
@@ -20,4 +20,23 @@ article > p:last-of-type { color: #91a7ba; min-height: 42px; }
 table { width: 100%; border-collapse: collapse; margin-top: 20px; }
 th, td { text-align: left; padding: 13px 10px; border-top: 1px solid #20384f; }
 th { color: #7992a8; font-size: .72rem; text-transform: uppercase; }
+.forms { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+form, .workflow { background: #0c1b2bde; border: 1px solid #20384f; border-radius: 16px; padding: 22px; }
+form h2 { margin-top: 0; }
+label { display: grid; gap: 7px; color: #aec0d0; font-size: .82rem; margin-bottom: 12px; }
+input, select { width: 100%; background: #07111f; color: #e8f0f7; border: 1px solid #35506b; border-radius: 8px; padding: 10px; }
+ul { padding-left: 18px; color: #aec0d0; }
+li { margin: 8px 0; }
+.actions { display: flex; gap: 6px; margin-top: 6px; }
+.workflow { margin-top: 14px; }
+.row { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; }
+.row label { min-width: 210px; margin: 0; }
+.state { margin: 20vh auto; max-width: 600px; text-align: center; }
+.state button { margin-left: 10px; }
+.banner { padding: 12px 16px; border-radius: 10px; }
+.error { color: #ffaaa6; }
+.banner.error { background: #3b1820; }
+.success { background: #11352f; color: #8ee7d4; }
+.empty { color: #7992a8; font-style: italic; }
 @media (max-width: 780px) { .cards { grid-template-columns: 1fr; } header { align-items: flex-start; flex-direction: column; } }
+@media (max-width: 780px) { .forms { grid-template-columns: 1fr; } }
