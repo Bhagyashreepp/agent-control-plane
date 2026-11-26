@@ -170,11 +170,11 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 
 ## P6 Observability, UI, and SDK
 
-- [ ] **P6.1 — Observability:** OpenTelemetry traces, Prometheus metrics, and provisioned Grafana dashboard.
+- [x] **P6.1 — Observability:** OpenTelemetry traces, Prometheus metrics, and provisioned Grafana dashboard.
   - Acceptance: The metrics endpoint responds and the provisioned Grafana dashboard JSON exists and validates.
-  - Acceptance command:
-  - Result:
-  - Commit:
+  - Acceptance command: `.venv/bin/ruff check . && .venv/bin/pytest -q tests/test_observability.py tests/test_permissions.py tests/test_approvals.py`
+  - Result: PASS — 24 tests passed; API and gateway metrics endpoints served Prometheus data; OpenTelemetry FastAPI instrumentation configured; provisioned Grafana dashboard JSON parsed with tool-call, approval-latency, and per-agent cost panels.
+  - Commit: `feat(P6.1): add observability stack`
   - Blocked reason:
 
 - [ ] **P6.2 — Web dashboard:** Required registry, governance, audit, approval, kill-switch, and access-review views.

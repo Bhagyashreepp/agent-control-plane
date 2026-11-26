@@ -4,6 +4,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from api.agent_identity import router as agent_identity_router
 from api.approvals import router as approvals_router
 from api.auth import router as auth_router
+from api.observability import configure_observability
 from api.permissions import public_route
 from api.registry import router as registry_router
 from api.revocation import router as revocation_router
@@ -17,6 +18,7 @@ app.include_router(agent_identity_router)
 app.include_router(approvals_router)
 app.include_router(registry_router)
 app.include_router(revocation_router)
+configure_observability(app, "control-plane-api")
 
 
 @app.get("/health", tags=["system"], dependencies=[Depends(public_route)])

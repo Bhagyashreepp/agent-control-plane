@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: Agent Control Plane
+    folder: Governance
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

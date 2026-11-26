@@ -13,6 +13,7 @@ from api.approvals import notify_slack
 from api.audit import record_decision
 from api.database import SessionLocal
 from api.models import Agent, Approval, Budget, Grant, Tool, ToolVersion
+from api.observability import TOOL_CALLS, TOOL_COST, configure_observability
 from gateway.budgets import enforce_budget
 from gateway.guardrails import contains_prompt_injection, redact_value
 from gateway.policy import evaluate_policy
@@ -22,6 +23,7 @@ from gateway.tools import MOCK_TOOLS
 
 app = FastAPI(title="Agent Control Plane Gateway")
 tool_client = httpx.Client(timeout=10)
+configure_observability(app, "control-plane-gateway")
 
 
 @app.get("/health", tags=["system"])
@@ -71,6 +73,7 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
             )
         )
         if grant is None:
+            TOOL_CALLS.labels(str(claims["agent_id"]), "deny").inc()
             with session.begin_nested():
                 record_decision(
                     session,
@@ -98,7 +101,9 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
                 cost_limit=budget.cost_limit,
             )
             if reason:
+                TOOL_CALLS.labels(str(claims["agent_id"]), "deny").inc()
                 raise HTTPException(status_code=429, detail=reason)
+            TOOL_COST.labels(str(claims["agent_id"])).inc(float(safe_args.get("_cost", 0)))
         version = session.scalar(
             select(ToolVersion)
             .where(ToolVersion.tool_id == tool.id)
@@ -113,6 +118,7 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
             environment=str(claims["env"]),
         )
         if decision == "deny":
+            TOOL_CALLS.labels(str(claims["agent_id"]), "deny").inc()
             with session.begin_nested():
                 record_decision(
                     session,
@@ -125,6 +131,7 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
             session.commit()
             raise HTTPException(status_code=403, detail="policy denied")
         if decision == "require_approval":
+            TOOL_CALLS.labels(str(claims["agent_id"]), "require_approval").inc()
             with session.begin_nested():
                 record_decision(
                     session,
@@ -161,6 +168,7 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
                 decision="allow",
             )
         session.commit()
+        TOOL_CALLS.labels(str(claims["agent_id"]), "allow").inc()
         mock_name = version.endpoint.removeprefix("mock://")
         if mock_name in MOCK_TOOLS:
             execution_args = dict(safe_args)

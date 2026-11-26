@@ -1,0 +1,13 @@
+{
+  "annotations": {"list": []},
+  "editable": true,
+  "panels": [
+    {"type": "timeseries", "title": "Tool calls", "targets": [{"expr": "sum by (decision) (rate(control_plane_tool_calls_total[5m]))"}], "id": 1},
+    {"type": "timeseries", "title": "Approval latency", "targets": [{"expr": "histogram_quantile(0.95, rate(control_plane_approval_latency_seconds_bucket[5m]))"}], "id": 2},
+    {"type": "timeseries", "title": "Cost by agent", "targets": [{"expr": "sum by (agent_id) (control_plane_tool_cost_total)"}], "id": 3}
+  ],
+  "schemaVersion": 39,
+  "title": "Agent Control Plane",
+  "uid": "agent-control-plane",
+  "version": 1
+}

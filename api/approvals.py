@@ -9,6 +9,7 @@ from sqlalchemy import select
 
 from api.database import SessionLocal
 from api.models import Approval
+from api.observability import APPROVAL_LATENCY
 from api.permissions import Identity, require_permission
 
 router = APIRouter(prefix="/approvals", tags=["approvals"])
@@ -57,5 +58,9 @@ def decide_approval(
             raise HTTPException(status_code=403, detail="self-approval is forbidden")
         approval.status = payload.decision
         approval.approver_user_id = identity.user_id
+        created_at = approval.created_at
+        if created_at.tzinfo is None:
+            created_at = created_at.replace(tzinfo=UTC)
+        APPROVAL_LATENCY.observe((datetime.now(UTC) - created_at).total_seconds())
         session.commit()
         return {"status": approval.status}
