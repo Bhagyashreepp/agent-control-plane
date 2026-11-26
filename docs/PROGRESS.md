@@ -147,11 +147,11 @@ SPEC dependency order and may not be merged, skipped, or reordered.
   - Commit: `feat(P5.2): add malicious agent attack suite`
   - Blocked reason:
 
-- [ ] **P5.3 — Load and chaos testing:** k6 direct-versus-gateway latency and fail-closed OPA/Redis chaos checks.
+- [x] **P5.3 — Load and chaos testing:** k6 direct-versus-gateway latency and fail-closed OPA/Redis chaos checks.
   - Acceptance: k6 and chaos checks run; `docs/results.md` contains measured p50/p95 and fail-closed results.
-  - Acceptance command:
-  - Result:
-  - Commit:
+  - Acceptance command: `docker run --rm -v "$PWD/tests/load:/scripts:ro" -v "$PWD/docs:/results" grafana/k6:latest run --summary-export=/results/k6-summary.json /scripts/gateway.js && .venv/bin/python -m scripts.chaos_test && .venv/bin/python -m scripts.write_results`
+  - Result: PASS — 23,632 k6 iterations; measured overhead p50=0.006 ms, p95=0.019 ms; OPA-down and Redis-down both denied; numbers saved to `docs/results.md`.
+  - Commit: `feat(P5.3): measure load and chaos behavior`
   - Blocked reason:
 
 - [ ] **P5.4 — CI security gates:** Lint, unit, Rego, authorization, attack, audit, and latency gates.
