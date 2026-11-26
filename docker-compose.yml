@@ -73,6 +73,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://control_plane:local-development-only@postgres:5432/control_plane
       AGENT_JWT_KEY_PATH: /run/keys/agent-jwt.pem
+      OTEL_CONSOLE_EXPORTER: "1"
     volumes:
       - ./.local/keys:/run/keys:ro
     ports:
@@ -94,6 +95,7 @@ services:
       REDIS_URL: redis://redis:6379/0
       DATABASE_URL: postgresql+psycopg://control_plane:local-development-only@postgres:5432/control_plane
       AGENT_JWT_KEY_PATH: /run/keys/agent-jwt.pem
+      OTEL_CONSOLE_EXPORTER: "1"
     volumes:
       - ./.local/keys:/run/keys:ro
     healthcheck:

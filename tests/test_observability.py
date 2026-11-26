@@ -16,3 +16,9 @@ def test_metrics_and_grafana_dashboard() -> None:
     body = json.loads(dashboard.read_text())
     assert body["uid"] == "agent-control-plane"
     assert len(body["panels"]) >= 3
+
+
+def test_compose_enables_trace_export_for_api_and_gateway() -> None:
+    compose = Path("docker-compose.yml").read_text()
+
+    assert compose.count('OTEL_CONSOLE_EXPORTER: "1"') == 2
