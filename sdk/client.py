@@ -10,11 +10,17 @@ class Client:
         client_id: str,
         client_secret: str,
         *,
+        gateway_url: str | None = None,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
         self.client_id = client_id
         self.client_secret = client_secret
         self.http = httpx.Client(base_url=base_url.rstrip("/"), transport=transport, timeout=10)
+        self.gateway = (
+            self.http
+            if gateway_url is None
+            else httpx.Client(base_url=gateway_url.rstrip("/"), transport=transport, timeout=10)
+        )
         self._token: str | None = None
         self._expires_at = datetime.min.replace(tzinfo=UTC)
 
@@ -31,7 +37,7 @@ class Client:
         return self._token
 
     def call_tool(self, tool: str, args: dict[str, object]) -> dict[str, object]:
-        response = self.http.post(
+        response = self.gateway.post(
             "/call",
             json={"tool": tool, "args": args},
             headers={"Authorization": f"Bearer {self.token()}"},
@@ -40,6 +46,8 @@ class Client:
         return response.json()
 
     def close(self) -> None:
+        if self.gateway is not self.http:
+            self.gateway.close()
         self.http.close()
 
     def __enter__(self):

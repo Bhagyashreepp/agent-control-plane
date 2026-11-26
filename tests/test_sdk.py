@@ -24,6 +24,26 @@ def test_client_fetches_once_and_calls_tool_with_bearer() -> None:
     assert [request.url.path for request in requests].count("/token") == 1
 
 
+def test_client_can_use_separate_api_and_gateway_urls() -> None:
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url))
+        if request.url.path == "/token":
+            return httpx.Response(200, json={"access_token": "signed", "expires_in": 600})
+        return httpx.Response(200, json={"result": {"ok": True}})
+
+    client = Client(
+        "https://api.control.test",
+        "id",
+        "secret",
+        gateway_url="https://gateway.control.test",
+        transport=httpx.MockTransport(handler),
+    )
+    assert client.call_tool("github.read_issue", {})["result"]["ok"]
+    assert seen == ["https://api.control.test/token", "https://gateway.control.test/call"]
+
+
 def test_cpctl_commands_against_mocked_server() -> None:
     seen = []
 
