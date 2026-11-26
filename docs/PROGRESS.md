@@ -117,11 +117,11 @@ SPEC dependency order and may not be merged, skipped, or reordered.
   - Commit: `feat(P4.3): add agent kill switch`
   - Blocked reason:
 
-- [ ] **P4.4 — Tool secrets:** Fernet encryption, gateway injection, and prevention of agent-visible disclosure.
+- [x] **P4.4 — Tool secrets:** Fernet encryption, gateway injection, and prevention of agent-visible disclosure.
   - Acceptance: Tests confirm secrets appear in no agent response or log.
-  - Acceptance command:
-  - Result:
-  - Commit:
+  - Acceptance command: `.venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/alembic upgrade head && .venv/bin/python -m pytest -q tests/test_secrets.py`
+  - Result: PASS — migration, lint, and format passed; encrypted storage and gateway-only injection verified with no response/log disclosure.
+  - Commit: `feat(P4.4): encrypt gateway tool credentials`
   - Blocked reason:
 
 - [ ] **P4.5 — Guardrails:** PII and API-key redaction plus prompt-injection scanning for tool output.

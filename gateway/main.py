@@ -15,6 +15,7 @@ from api.models import Agent, Approval, Budget, Grant, Tool, ToolVersion
 from gateway.budgets import enforce_budget
 from gateway.policy import evaluate_policy
 from gateway.revocation import is_revoked
+from gateway.secrets import tool_credentials
 from gateway.tools import MOCK_TOOLS
 
 app = FastAPI(title="Agent Control Plane Gateway")
@@ -153,5 +154,9 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
             )
         session.commit()
         if tool.name in MOCK_TOOLS:
-            return {"result": MOCK_TOOLS[tool.name](payload.args)}
+            execution_args = dict(payload.args)
+            execution_args["_credentials"] = tool_credentials(
+                session, org_id=str(claims["org_id"]), tool_id=tool.id
+            )
+            return {"result": MOCK_TOOLS[tool.name](execution_args)}
         return {"result": {"tool": tool.name, "args": payload.args, "endpoint": version.endpoint}}

@@ -108,6 +108,16 @@ class ToolVersion(TenantModel):
     )
 
 
+class ToolCredential(TenantModel):
+    __tablename__ = "tool_credentials"
+    tool_id: Mapped[str] = mapped_column(ForeignKey("tools.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(128))
+    encrypted_value: Mapped[str] = mapped_column(Text)
+    __table_args__ = (
+        Index("uq_tool_credentials_org_name", "org_id", "tool_id", "name", unique=True),
+    )
+
+
 class Grant(TenantModel):
     __tablename__ = "grants"
     agent_id: Mapped[str] = mapped_column(ForeignKey("agents.id", ondelete="CASCADE"), index=True)
