@@ -15,7 +15,7 @@ from api.models import Agent, Approval, Budget, Grant, Tool, ToolVersion
 from gateway.budgets import enforce_budget
 from gateway.guardrails import contains_prompt_injection, redact_value
 from gateway.policy import evaluate_policy
-from gateway.revocation import is_revoked
+from gateway.revocation import claim_token_once, is_revoked
 from gateway.secrets import tool_credentials
 from gateway.tools import MOCK_TOOLS
 
@@ -43,6 +43,10 @@ def authenticate(authorization: str) -> dict[str, object]:
         raise HTTPException(status_code=401, detail="invalid agent token") from exc
     if is_revoked(str(claims["agent_id"])):
         raise HTTPException(status_code=401, detail="agent revoked")
+    if claims.get("jti") and not claim_token_once(
+        str(claims["jti"]), int(claims["exp"]) - int(datetime.now(UTC).timestamp())
+    ):
+        raise HTTPException(status_code=401, detail="token replay detected")
     return claims
 
 

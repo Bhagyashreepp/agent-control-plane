@@ -109,6 +109,7 @@ def issue_token(payload: TokenRequest) -> dict[str, object]:
             "iat": now,
             "exp": now + timedelta(minutes=10),
             "iss": "agent-control-plane",
+            "jti": secrets.token_urlsafe(24),
         }
         return {"access_token": keys.sign(claims), "token_type": "bearer", "expires_in": 600}
 

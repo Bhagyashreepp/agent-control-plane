@@ -140,11 +140,11 @@ SPEC dependency order and may not be merged, skipped, or reordered.
   - Commit: `feat(P5.1): add authorization scenario suite`
   - Blocked reason:
 
-- [ ] **P5.2 — Malicious-agent attack suite:** Required privilege, token, deputy, injection, tenant, and OPA-down attacks.
+- [x] **P5.2 — Malicious-agent attack suite:** Required privilege, token, deputy, injection, tenant, and OPA-down attacks.
   - Acceptance: All attacks are blocked, the results table reports 100%, and the runner exits nonzero if any attack succeeds.
-  - Acceptance command:
-  - Result:
-  - Commit:
+  - Acceptance command: `docker compose up --detach --wait redis && .venv/bin/python -m tests.attacks.run_attacks && .venv/bin/python -m pytest -q tests/attacks/test_attacks.py`
+  - Result: PASS — 6/6 malicious-agent attack classes blocked (100.0%); runner exits nonzero on any unblocked attack and saved results table.
+  - Commit: `feat(P5.2): add malicious agent attack suite`
   - Blocked reason:
 
 - [ ] **P5.3 — Load and chaos testing:** k6 direct-versus-gateway latency and fail-closed OPA/Redis chaos checks.

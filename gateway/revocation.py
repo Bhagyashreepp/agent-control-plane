@@ -12,3 +12,10 @@ def is_revoked(agent_id: str) -> bool:
         return redis_client.get(f"revoked:{agent_id}") == "1"
     except RedisError:
         return True
+
+
+def claim_token_once(jti: str, ttl_seconds: int) -> bool:
+    try:
+        return bool(redis_client.set(f"token-used:{jti}", "1", ex=max(ttl_seconds, 1), nx=True))
+    except RedisError:
+        return False
