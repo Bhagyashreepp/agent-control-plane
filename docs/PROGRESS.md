@@ -50,11 +50,11 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 
 ## P2 Agent Identity and Gateway
 
-- [ ] **P2.1 — Agent credentials and JWTs:** Hashed client secrets, ten-minute RS256 agent JWTs, JWKS publication, and key rotation.
+- [x] **P2.1 — Agent credentials and JWTs:** Hashed client secrets, ten-minute RS256 agent JWTs, JWKS publication, and key rotation.
   - Acceptance: Expiry, bad-signature, wrong-organization, JWKS, and rotation tests pass.
-  - Acceptance command:
-  - Result:
-  - Commit:
+  - Acceptance command: `.venv/bin/alembic upgrade head && .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/python -m pytest -q tests/test_agent_identity.py tests/test_permissions.py`
+  - Result: PASS — migration, lint, and format passed; 21 expiry, signature, wrong-org, rotation, JWKS, and route checks passed.
+  - Commit: `feat(P2.1): issue rotating RS256 agent tokens`
   - Blocked reason:
 
 - [ ] **P2.2 — Gateway calls:** JWT validation, tool resolution, deny-by-default grants, forwarding, and result responses.

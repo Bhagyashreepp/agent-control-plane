@@ -83,6 +83,14 @@ class AgentVersion(TenantModel):
     )
 
 
+class AgentCredential(TenantModel):
+    __tablename__ = "agent_credentials"
+    agent_id: Mapped[str] = mapped_column(ForeignKey("agents.id", ondelete="CASCADE"), index=True)
+    client_id: Mapped[str] = mapped_column(String(128), unique=True)
+    secret_hash: Mapped[str] = mapped_column(String(256))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
 class Tool(TenantModel):
     __tablename__ = "tools"
     name: Mapped[str] = mapped_column(String(255))

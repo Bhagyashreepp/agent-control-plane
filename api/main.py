@@ -1,6 +1,7 @@
 from fastapi import Depends, FastAPI
 from starlette.middleware.sessions import SessionMiddleware
 
+from api.agent_identity import router as agent_identity_router
 from api.auth import router as auth_router
 from api.permissions import public_route
 from api.registry import router as registry_router
@@ -10,6 +11,7 @@ app.add_middleware(
     SessionMiddleware, secret_key="local-development-session-key-change-me", https_only=False
 )
 app.include_router(auth_router)
+app.include_router(agent_identity_router)
 app.include_router(registry_router)
 
 
