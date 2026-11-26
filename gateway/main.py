@@ -1,4 +1,11 @@
-from fastapi import FastAPI
+import jwt
+from fastapi import FastAPI, Header, HTTPException
+from pydantic import BaseModel
+from sqlalchemy import select
+
+from api.agent_identity import validate_agent_token
+from api.database import SessionLocal
+from api.models import Grant, Tool, ToolVersion
 
 app = FastAPI(title="Agent Control Plane Gateway")
 
@@ -6,3 +13,48 @@ app = FastAPI(title="Agent Control Plane Gateway")
 @app.get("/health", tags=["system"])
 def health() -> dict[str, str]:
     return {"status": "healthy", "service": "gateway"}
+
+
+class ToolCall(BaseModel):
+    tool: str
+    args: dict[str, object]
+
+
+def authenticate(authorization: str) -> dict[str, object]:
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="bearer token required")
+    token = authorization.removeprefix("Bearer ")
+    unverified = jwt.decode(token, options={"verify_signature": False})
+    try:
+        return validate_agent_token(token, str(unverified.get("org_id")))
+    except jwt.PyJWTError as exc:
+        raise HTTPException(status_code=401, detail="invalid agent token") from exc
+
+
+@app.post("/call")
+def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dict[str, object]:
+    claims = authenticate(authorization)
+    with SessionLocal() as session:
+        tool = session.scalar(
+            select(Tool).where(Tool.org_id == claims["org_id"], Tool.name == payload.tool)
+        )
+        if tool is None:
+            raise HTTPException(status_code=404, detail="tool not found")
+        grant = session.scalar(
+            select(Grant).where(
+                Grant.org_id == claims["org_id"],
+                Grant.agent_id == claims["agent_id"],
+                Grant.tool_id == tool.id,
+                Grant.environment == claims["env"],
+            )
+        )
+        if grant is None:
+            raise HTTPException(status_code=403, detail="grant required")
+        version = session.scalar(
+            select(ToolVersion)
+            .where(ToolVersion.tool_id == tool.id)
+            .order_by(ToolVersion.version.desc())
+        )
+        if version is None:
+            raise HTTPException(status_code=503, detail="tool has no active version")
+        return {"result": {"tool": tool.name, "args": payload.args, "endpoint": version.endpoint}}

@@ -57,11 +57,11 @@ SPEC dependency order and may not be merged, skipped, or reordered.
   - Commit: `feat(P2.1): issue rotating RS256 agent tokens`
   - Blocked reason:
 
-- [ ] **P2.2 — Gateway calls:** JWT validation, tool resolution, deny-by-default grants, forwarding, and result responses.
+- [x] **P2.2 — Gateway calls:** JWT validation, tool resolution, deny-by-default grants, forwarding, and result responses.
   - Acceptance: A granted call returns 200 and a call without a grant returns 403.
-  - Acceptance command:
-  - Result:
-  - Commit:
+  - Acceptance command: `.venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/python -m pytest -q tests/test_gateway.py`
+  - Result: PASS — lint and format passed; granted call returned 200 and missing grant returned 403.
+  - Commit: `feat(P2.2): enforce gateway grants`
   - Blocked reason:
 
 - [ ] **P2.3 — Mock tools:** `github.read_issue`, `sql.query`, `email.send`, and destructive `sql.drop_table`.
