@@ -14,14 +14,20 @@ from api.permissions import public_route, require_permission
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 KEYCLOAK_URL = os.getenv("KEYCLOAK_URL", "http://keycloak:8080")
+KEYCLOAK_PUBLIC_URL = os.getenv("KEYCLOAK_PUBLIC_URL", "http://localhost:8080")
 REALM = os.getenv("KEYCLOAK_REALM", "agent-control-plane")
 CLIENT_ID = os.getenv("OIDC_CLIENT_ID", "control-plane-web")
 CLIENT_SECRET = os.getenv("OIDC_CLIENT_SECRET", "local-development-only")
 CALLBACK_URL = os.getenv("OIDC_CALLBACK_URL", "http://localhost:8000/auth/callback")
+POST_LOGIN_URL = os.getenv("POST_LOGIN_URL", "http://localhost:3000")
 
 
 def oidc_endpoint(path: str) -> str:
     return f"{KEYCLOAK_URL}/realms/{REALM}/protocol/openid-connect/{path}"
+
+
+def public_oidc_endpoint(path: str) -> str:
+    return f"{KEYCLOAK_PUBLIC_URL}/realms/{REALM}/protocol/openid-connect/{path}"
 
 
 @router.get("/login", dependencies=[Depends(public_route)])
@@ -37,7 +43,7 @@ def login(request: Request) -> RedirectResponse:
             "state": state,
         }
     )
-    return RedirectResponse(f"{oidc_endpoint('auth')}?{query}")
+    return RedirectResponse(f"{public_oidc_endpoint('auth')}?{query}")
 
 
 async def exchange_code(code: str) -> dict[str, Any]:
@@ -82,7 +88,7 @@ async def callback(request: Request, code: str, state: str) -> RedirectResponse:
         else:
             user.email = email
         request.session["identity"] = {"user_id": user.id, "org_id": org_id, "subject": subject}
-    return RedirectResponse("/")
+    return RedirectResponse(POST_LOGIN_URL)
 
 
 @router.post("/logout", dependencies=[Depends(require_permission("registry:read"))])

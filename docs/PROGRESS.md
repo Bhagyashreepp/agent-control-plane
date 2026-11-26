@@ -32,6 +32,9 @@ SPEC dependency order and may not be merged, skipped, or reordered.
   - Acceptance command: `.venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/python -m pytest -q tests/test_auth.py`
   - Result: PASS — lint and format checks passed; 2 OIDC login-flow/state-validation tests passed against seeded PostgreSQL.
   - Commit: `feat(P1.2): add Keycloak OIDC login flow`
+  - Corrective acceptance command: `.venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/python -m pytest -q && docker compose config --quiet && scripts/smoke.sh; docker compose stop opa; scripts/smoke.sh; docker compose start opa; docker compose stop redis; scripts/smoke.sh; docker compose start redis`
+  - Corrective result: PASS — Keycloak published on host port 8080 with split browser/internal URLs; local session helper guard and deploy exclusion tested; normal allowed/denied calls returned 200/403, OPA-down returned 403/403, and Redis-down returned 401/401 fail-closed responses.
+  - Corrective commit: `fix(P1.2): enable local authentication smoke flow`
   - Blocked reason:
 
 - [x] **P1.3 — Roles and permissions:** Required roles, role-to-permission mapping, and `require_permission` on every route.

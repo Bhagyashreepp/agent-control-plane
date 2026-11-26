@@ -9,6 +9,7 @@
       "enabled": true,
       "protocol": "openid-connect",
       "redirectUris": ["http://localhost:8000/auth/callback"],
+      "webOrigins": ["http://localhost:3000", "http://localhost:8000"],
       "publicClient": false,
       "standardFlowEnabled": true,
       "protocolMappers": [
@@ -26,5 +27,13 @@
         }
       ]
     }
+  ],
+  "users": [
+    {"id":"demo-admin","username":"admin","email":"admin@example.invalid","enabled":true,"emailVerified":true,"credentials":[{"type":"password","value":"local-admin","temporary":false}]},
+    {"id":"demo-platform-engineer","username":"platform-engineer","email":"platform-engineer@example.invalid","enabled":true,"emailVerified":true,"credentials":[{"type":"password","value":"local-platform-engineer","temporary":false}]},
+    {"id":"demo-agent-owner","username":"agent-owner","email":"agent-owner@example.invalid","enabled":true,"emailVerified":true,"credentials":[{"type":"password","value":"local-agent-owner","temporary":false}]},
+    {"id":"demo-approver","username":"approver","email":"approver@example.invalid","enabled":true,"emailVerified":true,"credentials":[{"type":"password","value":"local-approver","temporary":false}]},
+    {"id":"demo-auditor","username":"auditor","email":"auditor@example.invalid","enabled":true,"emailVerified":true,"credentials":[{"type":"password","value":"local-auditor","temporary":false}]},
+    {"id":"demo-viewer","username":"viewer","email":"viewer@example.invalid","enabled":true,"emailVerified":true,"credentials":[{"type":"password","value":"local-viewer","temporary":false}]}
   ]
 }

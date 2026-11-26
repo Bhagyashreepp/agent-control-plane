@@ -4,8 +4,6 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
-: "${CONTROL_PLANE_SESSION:?Set CONTROL_PLANE_SESSION to an authenticated org-admin session cookie}"
-
 python_bin="${PYTHON_BIN:-$repo_root/.venv/bin/python}"
 api_url="${CONTROL_PLANE_URL:-http://localhost:8000}"
 gateway_url="${CONTROL_PLANE_GATEWAY_URL:-http://localhost:8001}"
@@ -13,6 +11,12 @@ run_id="$(date +%s)-$$"
 agent_name="smoke-agent-$run_id"
 client_id="smoke-client-$run_id"
 client_secret="$($python_bin -c 'import secrets; print(secrets.token_urlsafe(32))')"
+
+if [[ -z "${CONTROL_PLANE_SESSION:-}" ]]; then
+  CONTROL_PLANE_SESSION="$(ENV=local SESSION_SECRET="${SESSION_SECRET:-local-development-session-key-change-me}" \
+    "$python_bin" -m scripts.dev_session)"
+  export CONTROL_PLANE_SESSION
+fi
 
 run_cpctl() {
   if [[ -n "${CPCTL_BIN:-}" ]]; then
@@ -98,6 +102,22 @@ with SessionLocal.begin() as session:
                 endpoint="mock://github.read_issue",
             )
         )
+    denied_tool = session.scalar(
+        select(Tool).where(Tool.org_id == agent.org_id, Tool.name == "sql.query")
+    )
+    if denied_tool is None:
+        denied_tool = Tool(org_id=agent.org_id, name="sql.query")
+        session.add(denied_tool)
+        session.flush()
+        session.add(
+            ToolVersion(
+                org_id=agent.org_id,
+                tool_id=denied_tool.id,
+                version=1,
+                risk_tier="read",
+                endpoint="mock://sql.query",
+            )
+        )
     print(tool.id)
 PY
 )"
@@ -105,7 +125,7 @@ PY
 echo "Granting github.read_issue ($tool_id)"
 run_cpctl --api-url "$api_url" grant add "$agent_id" "$tool_id"
 
-echo "Calling github.read_issue through the SDK"
+echo "Calling allowed and denied tools through the SDK"
 API_URL="$api_url" GATEWAY_URL="$gateway_url" CLIENT_ID="$client_id" \
   CLIENT_SECRET="$client_secret" "$python_bin" - <<'PY'
 import os
@@ -121,13 +141,18 @@ with Client(
     gateway_url=os.environ["GATEWAY_URL"],
 ) as client:
     try:
-        response = client.gateway.post(
-            "/call",
-            json={"tool": "github.read_issue", "args": {"number": 7}},
-            headers={"Authorization": f"Bearer {client.token()}"},
-        )
-        print(f"HTTP_STATUS={response.status_code}")
-        print(response.text)
+        for label, tool, args in (
+            ("ALLOWED", "github.read_issue", {"number": 7}),
+            ("DENIED", "sql.query", {"query": "SELECT 1"}),
+        ):
+            client._token = None
+            response = client.gateway.post(
+                "/call",
+                json={"tool": tool, "args": args},
+                headers={"Authorization": f"Bearer {client.token()}"},
+            )
+            print(f"{label}_HTTP_STATUS={response.status_code}")
+            print(response.text)
     except httpx.HTTPError as exc:
         status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else "unavailable"
         print(f"HTTP_STATUS={status}")

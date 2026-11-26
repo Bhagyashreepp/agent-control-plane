@@ -47,6 +47,8 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: local-development-only
     volumes:
       - ./infra/keycloak/realm.json:/opt/keycloak/data/import/realm.json:ro
+    ports:
+      - "8080:8080"
     healthcheck:
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000; echo -e 'GET /health/ready HTTP/1.1\r\nhost: localhost\r\nConnection: close\r\n\r\n' >&3; grep '200 OK' <&3"]
       interval: 10s
@@ -71,8 +73,14 @@ services:
       timeout: 3s
       retries: 20
     environment:
+      ENV: local
       DATABASE_URL: postgresql+psycopg://control_plane:local-development-only@postgres:5432/control_plane
       REDIS_URL: redis://redis:6379/0
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_PUBLIC_URL: http://localhost:8080
+      OIDC_CALLBACK_URL: http://localhost:8000/auth/callback
+      POST_LOGIN_URL: http://localhost:3000
+      SESSION_SECRET: local-development-session-key-change-me
       AGENT_JWT_KEY_PATH: /run/keys/agent-jwt.pem
       OTEL_CONSOLE_EXPORTER: "1"
     volumes:

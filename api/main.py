@@ -1,3 +1,5 @@
+import os
+
 from fastapi import Depends, FastAPI
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -12,7 +14,9 @@ from api.revocation import router as revocation_router
 
 app = FastAPI(title="Agent Control Plane API", docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(
-    SessionMiddleware, secret_key="local-development-session-key-change-me", https_only=False
+    SessionMiddleware,
+    secret_key=os.getenv("SESSION_SECRET", "local-development-session-key-change-me"),
+    https_only=False,
 )
 app.include_router(auth_router)
 app.include_router(agent_identity_router)

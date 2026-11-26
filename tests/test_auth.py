@@ -13,6 +13,7 @@ def test_oidc_login_flow(monkeypatch) -> None:
     login = client.get("/auth/login", follow_redirects=False)
     assert login.status_code == 307
     query = parse_qs(urlparse(login.headers["location"]).query)
+    assert urlparse(login.headers["location"]).netloc == "localhost:8080"
     state = query["state"][0]
     assert query["response_type"] == ["code"]
 
@@ -27,6 +28,7 @@ def test_oidc_login_flow(monkeypatch) -> None:
         follow_redirects=False,
     )
     assert callback.status_code == 307
+    assert callback.headers["location"] == "http://localhost:3000"
     with auth.SessionLocal() as session:
         assert (
             session.query(User).filter_by(org_id=ORG_ID, subject="oidc-user").one().email

@@ -14,7 +14,19 @@ def test_deployment_configuration_and_documentation() -> None:
     assert "scripts.reset_demo" in deploy
     assert "fly config validate -c fly.toml" in deploy
     assert "DATABASE_URL" in deploy and "REDIS_URL" in deploy
+    assert "ENV" not in config.get("env", {})
     assert Path("infra/demo-reset.cron").read_text().startswith("0 3 * * *")
+
+
+def test_local_keycloak_and_session_configuration() -> None:
+    compose = Path("docker-compose.yml").read_text()
+    realm = Path("infra/keycloak/realm.json").read_text()
+    assert '"8080:8080"' in compose
+    assert "KEYCLOAK_PUBLIC_URL: http://localhost:8080" in compose
+    assert "KEYCLOAK_URL: http://keycloak:8080" in compose
+    assert "ENV: local" in compose
+    assert '"http://localhost:8000/auth/callback"' in realm
+    assert '"username":"admin"' in realm
 
 
 def test_deployment_image_contains_release_and_reset_assets() -> None:
