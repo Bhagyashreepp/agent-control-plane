@@ -177,11 +177,11 @@ SPEC dependency order and may not be merged, skipped, or reordered.
   - Commit: `feat(P6.1): add observability stack`
   - Blocked reason:
 
-- [ ] **P6.2 — Web dashboard:** Required registry, governance, audit, approval, kill-switch, and access-review views.
+- [x] **P6.2 — Web dashboard:** Required registry, governance, audit, approval, kill-switch, and access-review views.
   - Acceptance: The production build and component/end-to-end smoke tests pass.
-  - Acceptance command:
-  - Result:
-  - Commit:
+  - Acceptance command: `cd web && npm install && npm run build && npm test`
+  - Result: PASS — Next.js production build completed; component coverage verified every required governance view; end-to-end smoke test served the standalone production dashboard with HTTP 200; 2/2 tests passed.
+  - Commit: `feat(P6.2): build governance dashboard`
   - Blocked reason:
 
 - [ ] **P6.3 — Python SDK and CLI:** Token-aware `Client.call_tool()` and required `cpctl` commands.
