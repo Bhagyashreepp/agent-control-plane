@@ -3,12 +3,14 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from api.auth import router as auth_router
 from api.permissions import public_route
+from api.registry import router as registry_router
 
 app = FastAPI(title="Agent Control Plane API", docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(
     SessionMiddleware, secret_key="local-development-session-key-change-me", https_only=False
 )
 app.include_router(auth_router)
+app.include_router(registry_router)
 
 
 @app.get("/health", tags=["system"], dependencies=[Depends(public_route)])

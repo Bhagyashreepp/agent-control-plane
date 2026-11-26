@@ -41,11 +41,11 @@ SPEC dependency order and may not be merged, skipped, or reordered.
   - Commit: `feat(P1.3): enforce role permission matrix`
   - Blocked reason:
 
-- [ ] **P1.4 — Agent and tool registries:** CRUD, versioning, environments, and approval-gated production promotion.
+- [x] **P1.4 — Agent and tool registries:** CRUD, versioning, environments, and approval-gated production promotion.
   - Acceptance: CRUD, versioning, and promotion tests pass, including cross-tenant 404 responses and viewer create denial.
-  - Acceptance command:
-  - Result:
-  - Commit:
+  - Acceptance command: `.venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/python -m pytest -q tests/test_registry.py`
+  - Result: PASS — lint and format passed; registry CRUD/version/promotion and tenant/viewer denial tests passed.
+  - Commit: `feat(P1.4): add tenant registry workflows`
   - Blocked reason:
 
 ## P2 Agent Identity and Gateway
