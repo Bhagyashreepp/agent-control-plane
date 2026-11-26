@@ -6,6 +6,7 @@ from sqlalchemy import select
 from api.agent_identity import validate_agent_token
 from api.database import SessionLocal
 from api.models import Grant, Tool, ToolVersion
+from gateway.tools import MOCK_TOOLS
 
 app = FastAPI(title="Agent Control Plane Gateway")
 
@@ -57,4 +58,6 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
         )
         if version is None:
             raise HTTPException(status_code=503, detail="tool has no active version")
+        if tool.name in MOCK_TOOLS:
+            return {"result": MOCK_TOOLS[tool.name](payload.args)}
         return {"result": {"tool": tool.name, "args": payload.args, "endpoint": version.endpoint}}

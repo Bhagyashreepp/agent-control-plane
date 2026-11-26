@@ -64,11 +64,11 @@ SPEC dependency order and may not be merged, skipped, or reordered.
   - Commit: `feat(P2.2): enforce gateway grants`
   - Blocked reason:
 
-- [ ] **P2.3 — Mock tools:** `github.read_issue`, `sql.query`, `email.send`, and destructive `sql.drop_table`.
+- [x] **P2.3 — Mock tools:** `github.read_issue`, `sql.query`, `email.send`, and destructive `sql.drop_table`.
   - Acceptance: All four specified tools are callable through the gateway.
-  - Acceptance command:
-  - Result:
-  - Commit:
+  - Acceptance command: `.venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/python -m pytest -q tests/test_mock_tools.py`
+  - Result: PASS — lint and format passed; all four specified tools returned 200 through authenticated, granted gateway calls.
+  - Commit: `feat(P2.3): add gateway mock tools`
   - Blocked reason:
 
 ## P3 Policy and Audit
