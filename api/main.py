@@ -1,15 +1,16 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from starlette.middleware.sessions import SessionMiddleware
 
 from api.auth import router as auth_router
+from api.permissions import public_route
 
-app = FastAPI(title="Agent Control Plane API")
+app = FastAPI(title="Agent Control Plane API", docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(
     SessionMiddleware, secret_key="local-development-session-key-change-me", https_only=False
 )
 app.include_router(auth_router)
 
 
-@app.get("/health", tags=["system"])
+@app.get("/health", tags=["system"], dependencies=[Depends(public_route)])
 def health() -> dict[str, str]:
     return {"status": "healthy", "service": "api"}

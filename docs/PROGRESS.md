@@ -34,11 +34,11 @@ SPEC dependency order and may not be merged, skipped, or reordered.
   - Commit: `feat(P1.2): add Keycloak OIDC login flow`
   - Blocked reason:
 
-- [ ] **P1.3 — Roles and permissions:** Required roles, role-to-permission mapping, and `require_permission` on every route.
+- [x] **P1.3 — Roles and permissions:** Required roles, role-to-permission mapping, and `require_permission` on every route.
   - Acceptance: The per-role allow/deny matrix passes and confirms permission enforcement on all routes.
-  - Acceptance command:
-  - Result:
-  - Commit:
+  - Acceptance command: `.venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/python -m pytest -q tests/test_permissions.py`
+  - Result: PASS — lint and format passed; 20 role matrix, role completeness, and route dependency checks passed.
+  - Commit: `feat(P1.3): enforce role permission matrix`
   - Blocked reason:
 
 - [ ] **P1.4 — Agent and tool registries:** CRUD, versioning, environments, and approval-gated production promotion.

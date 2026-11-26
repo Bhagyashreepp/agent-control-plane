@@ -4,12 +4,13 @@ from typing import Any
 from urllib.parse import urlencode
 
 import httpx
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 
 from api.database import SessionLocal
 from api.models import Org, User
+from api.permissions import public_route, require_permission
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 KEYCLOAK_URL = os.getenv("KEYCLOAK_URL", "http://keycloak:8080")
@@ -23,7 +24,7 @@ def oidc_endpoint(path: str) -> str:
     return f"{KEYCLOAK_URL}/realms/{REALM}/protocol/openid-connect/{path}"
 
 
-@router.get("/login")
+@router.get("/login", dependencies=[Depends(public_route)])
 def login(request: Request) -> RedirectResponse:
     state = secrets.token_urlsafe(32)
     request.session["oidc_state"] = state
@@ -61,7 +62,7 @@ async def exchange_code(code: str) -> dict[str, Any]:
         return user_response.json()
 
 
-@router.get("/callback")
+@router.get("/callback", dependencies=[Depends(public_route)])
 async def callback(request: Request, code: str, state: str) -> RedirectResponse:
     expected_state = request.session.pop("oidc_state", None)
     if not expected_state or not secrets.compare_digest(expected_state, state):
@@ -84,7 +85,7 @@ async def callback(request: Request, code: str, state: str) -> RedirectResponse:
     return RedirectResponse("/")
 
 
-@router.post("/logout")
+@router.post("/logout", dependencies=[Depends(require_permission("registry:read"))])
 def logout(request: Request) -> dict[str, str]:
     request.session.clear()
     return {"status": "logged_out"}
