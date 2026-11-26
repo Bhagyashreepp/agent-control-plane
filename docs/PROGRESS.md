@@ -80,11 +80,11 @@ SPEC dependency order and may not be merged, skipped, or reordered.
   - Commit: `feat(P3.1): fail closed through OPA`
   - Blocked reason:
 
-- [ ] **P3.2 — Rego policies:** Environment matching, call caps, SQL restrictions, destructive approvals, risk tiers, and classification ceilings.
+- [x] **P3.2 — Rego policies:** Environment matching, call caps, SQL restrictions, destructive approvals, risk tiers, and classification ceilings.
   - Acceptance: `opa test` passes.
-  - Acceptance command:
-  - Result:
-  - Commit:
+  - Acceptance command: `docker run --rm -v "$PWD/policies:/policies:ro" openpolicyagent/opa:0.70.0 test /policies -v`
+  - Result: PASS — 7/7 Rego tests passed for environment, caps, SQL, risk tiers, approval, and classification ceiling.
+  - Commit: `feat(P3.2): enforce governance Rego policies`
   - Blocked reason:
 
 - [ ] **P3.3 — Hash-chained audit log:** Redacted decision records, append-only database enforcement, and verification script.
