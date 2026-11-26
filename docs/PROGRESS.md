@@ -87,11 +87,11 @@ SPEC dependency order and may not be merged, skipped, or reordered.
   - Commit: `feat(P3.2): enforce governance Rego policies`
   - Blocked reason:
 
-- [ ] **P3.3 — Hash-chained audit log:** Redacted decision records, append-only database enforcement, and verification script.
+- [x] **P3.3 — Hash-chained audit log:** Redacted decision records, append-only database enforcement, and verification script.
   - Acceptance: Normal verification passes and tampering makes verification fail.
-  - Acceptance command:
-  - Result:
-  - Commit:
+  - Acceptance command: `.venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/alembic upgrade head && .venv/bin/python -m pytest -q tests/test_audit.py && .venv/bin/python -m scripts.verify_audit`
+  - Result: PASS — migration, lint, and format passed; hash-chain/tampering and append-only trigger tests passed; verifier passed.
+  - Commit: `feat(P3.3): add append-only hash audit chain`
   - Blocked reason:
 
 ## P4 Governance

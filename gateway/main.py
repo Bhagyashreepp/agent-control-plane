@@ -4,6 +4,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 
 from api.agent_identity import validate_agent_token
+from api.audit import record_decision
 from api.database import SessionLocal
 from api.models import Grant, Tool, ToolVersion
 from gateway.policy import evaluate_policy
@@ -51,6 +52,17 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
             )
         )
         if grant is None:
+            with session.begin_nested():
+                record_decision(
+                    session,
+                    org_id=str(claims["org_id"]),
+                    agent_id=str(claims["agent_id"]),
+                    tool_id=tool.id,
+                    args=payload.args,
+                    decision="deny",
+                    policy_version="grant-v1",
+                )
+            session.commit()
             raise HTTPException(status_code=403, detail="grant required")
         version = session.scalar(
             select(ToolVersion)
@@ -66,9 +78,39 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
             environment=str(claims["env"]),
         )
         if decision == "deny":
+            with session.begin_nested():
+                record_decision(
+                    session,
+                    org_id=str(claims["org_id"]),
+                    agent_id=str(claims["agent_id"]),
+                    tool_id=tool.id,
+                    args=payload.args,
+                    decision=decision,
+                )
+            session.commit()
             raise HTTPException(status_code=403, detail="policy denied")
         if decision == "require_approval":
+            with session.begin_nested():
+                record_decision(
+                    session,
+                    org_id=str(claims["org_id"]),
+                    agent_id=str(claims["agent_id"]),
+                    tool_id=tool.id,
+                    args=payload.args,
+                    decision=decision,
+                )
+            session.commit()
             return {"decision": "require_approval"}
+        with session.begin_nested():
+            record_decision(
+                session,
+                org_id=str(claims["org_id"]),
+                agent_id=str(claims["agent_id"]),
+                tool_id=tool.id,
+                args=payload.args,
+                decision="allow",
+            )
+        session.commit()
         if tool.name in MOCK_TOOLS:
             return {"result": MOCK_TOOLS[tool.name](payload.args)}
         return {"result": {"tool": tool.name, "args": payload.args, "endpoint": version.endpoint}}
