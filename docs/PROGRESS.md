@@ -1,0 +1,214 @@
+# Agent Control Plane Progress
+
+This file is the authoritative execution ledger for `docs/SPEC.md`. Items remain in
+SPEC dependency order and may not be merged, skipped, or reordered.
+
+## Status legend
+
+- `[ ]` Not completed.
+- `[x]` Completed only after the recorded acceptance command ran and passed.
+- `[!]` Blocked; the reason and impact must be recorded here and under Blockers.
+
+## P0 Setup
+
+- [x] **P0.1 — Setup:** Monorepo layout, Docker Compose services (Postgres, Redis, OPA, Keycloak, API, gateway, and web), FastAPI `/health` skeletons, Ruff, pre-commit, pytest, and GitHub Actions lint/test workflow.
+  - Acceptance: `docker compose up` reaches a healthy state; the CI workflow validates.
+  - Acceptance command: `docker compose up --build --detach --wait && .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/python -m pytest -q && docker compose config --quiet && docker compose ps --format json | .venv/bin/python -c "...assert 7/7 healthy..." && .venv/bin/python -c "...validate CI YAML..."`
+  - Result: PASS — Ruff passed; 8 files formatted; 2 tests passed; Compose configuration validated; 7/7 services healthy; CI workflow YAML valid; web dependency audit reported 0 vulnerabilities.
+  - Commit: `feat(P0.1): establish monorepo service baseline`
+  - Blocked reason:
+
+## P1 Data and Human Authentication
+
+- [ ] **P1.1 — Data model and migrations:** Models and Alembic migration for all specified tenant-scoped entities, indexes, and seed data.
+  - Acceptance: Alembic migration upgrades and downgrades successfully; the seed script succeeds.
+  - Acceptance command:
+  - Result:
+  - Commit:
+  - Blocked reason:
+
+- [ ] **P1.2 — Human authentication:** Keycloak OIDC login, sessions, and user-to-organization mapping.
+  - Acceptance: The login-flow test passes.
+  - Acceptance command:
+  - Result:
+  - Commit:
+  - Blocked reason:
+
+- [ ] **P1.3 — Roles and permissions:** Required roles, role-to-permission mapping, and `require_permission` on every route.
+  - Acceptance: The per-role allow/deny matrix passes and confirms permission enforcement on all routes.
+  - Acceptance command:
+  - Result:
+  - Commit:
+  - Blocked reason:
+
+- [ ] **P1.4 — Agent and tool registries:** CRUD, versioning, environments, and approval-gated production promotion.
+  - Acceptance: CRUD, versioning, and promotion tests pass, including cross-tenant 404 responses and viewer create denial.
+  - Acceptance command:
+  - Result:
+  - Commit:
+  - Blocked reason:
+
+## P2 Agent Identity and Gateway
+
+- [ ] **P2.1 — Agent credentials and JWTs:** Hashed client secrets, ten-minute RS256 agent JWTs, JWKS publication, and key rotation.
+  - Acceptance: Expiry, bad-signature, wrong-organization, JWKS, and rotation tests pass.
+  - Acceptance command:
+  - Result:
+  - Commit:
+  - Blocked reason:
+
+- [ ] **P2.2 — Gateway calls:** JWT validation, tool resolution, deny-by-default grants, forwarding, and result responses.
+  - Acceptance: A granted call returns 200 and a call without a grant returns 403.
+  - Acceptance command:
+  - Result:
+  - Commit:
+  - Blocked reason:
+
+- [ ] **P2.3 — Mock tools:** `github.read_issue`, `sql.query`, `email.send`, and destructive `sql.drop_table`.
+  - Acceptance: All four specified tools are callable through the gateway.
+  - Acceptance command:
+  - Result:
+  - Commit:
+  - Blocked reason:
+
+## P3 Policy and Audit
+
+- [ ] **P3.1 — OPA integration:** Policy input and allow, deny, or require-approval decisions with fail-closed behavior.
+  - Acceptance: With OPA stopped, the gateway denies the call.
+  - Acceptance command:
+  - Result:
+  - Commit:
+  - Blocked reason:
+
+- [ ] **P3.2 — Rego policies:** Environment matching, call caps, SQL restrictions, destructive approvals, risk tiers, and classification ceilings.
+  - Acceptance: `opa test` passes.
+  - Acceptance command:
+  - Result:
+  - Commit:
+  - Blocked reason:
+
+- [ ] **P3.3 — Hash-chained audit log:** Redacted decision records, append-only database enforcement, and verification script.
+  - Acceptance: Normal verification passes and tampering makes verification fail.
+  - Acceptance command:
+  - Result:
+  - Commit:
+  - Blocked reason:
+
+## P4 Governance
+
+- [ ] **P4.1 — Approval workflow:** Paused calls, expiration, approver-only approve/reject operations, no self-approval, and Slack notification.
+  - Acceptance: Approve, reject, timeout, authorization, and no-self-approval tests pass.
+  - Acceptance command:
+  - Result:
+  - Commit:
+  - Blocked reason:
+
+- [ ] **P4.2 — Budgets and rate limits:** Redis limits for calls, tokens, and cost per agent.
+  - Acceptance: Calls, tokens, and cost limit tests pass with reason-bearing 429 responses.
+  - Acceptance command:
+  - Result:
+  - Commit:
+  - Blocked reason:
+
+- [ ] **P4.3 — Kill switch:** Agent revocation endpoint and per-call Redis revocation enforcement.
+  - Acceptance: A revoked agent is blocked on its next call and measured revoke-to-block latency is recorded.
+  - Acceptance command:
+  - Result:
+  - Commit:
+  - Blocked reason:
+
+- [ ] **P4.4 — Tool secrets:** Fernet encryption, gateway injection, and prevention of agent-visible disclosure.
+  - Acceptance: Tests confirm secrets appear in no agent response or log.
+  - Acceptance command:
+  - Result:
+  - Commit:
+  - Blocked reason:
+
+- [ ] **P4.5 — Guardrails:** PII and API-key redaction plus prompt-injection scanning for tool output.
+  - Acceptance: Thirty positive and thirty negative fixtures run; precision and recall are printed and saved.
+  - Acceptance command:
+  - Result:
+  - Commit:
+  - Blocked reason:
+
+## P5 Testing and Security
+
+- [ ] **P5.1 — Authorization scenario suite:** At least 200 role, action, agent, tool, environment, and tenant scenarios plus required Hypothesis properties.
+  - Acceptance: All scenarios and properties pass with zero false-allows.
+  - Acceptance command:
+  - Result:
+  - Commit:
+  - Blocked reason:
+
+- [ ] **P5.2 — Malicious-agent attack suite:** Required privilege, token, deputy, injection, tenant, and OPA-down attacks.
+  - Acceptance: All attacks are blocked, the results table reports 100%, and the runner exits nonzero if any attack succeeds.
+  - Acceptance command:
+  - Result:
+  - Commit:
+  - Blocked reason:
+
+- [ ] **P5.3 — Load and chaos testing:** k6 direct-versus-gateway latency and fail-closed OPA/Redis chaos checks.
+  - Acceptance: k6 and chaos checks run; `docs/results.md` contains measured p50/p95 and fail-closed results.
+  - Acceptance command:
+  - Result:
+  - Commit:
+  - Blocked reason:
+
+- [ ] **P5.4 — CI security gates:** Lint, unit, Rego, authorization, attack, audit, and latency gates.
+  - Acceptance: The CI-equivalent local suite passes normally, fails after a deliberate permission defect, and passes again after restoration.
+  - Acceptance command:
+  - Result:
+  - Commit:
+  - Blocked reason:
+
+## P6 Observability, UI, and SDK
+
+- [ ] **P6.1 — Observability:** OpenTelemetry traces, Prometheus metrics, and provisioned Grafana dashboard.
+  - Acceptance: The metrics endpoint responds and the provisioned Grafana dashboard JSON exists and validates.
+  - Acceptance command:
+  - Result:
+  - Commit:
+  - Blocked reason:
+
+- [ ] **P6.2 — Web dashboard:** Required registry, governance, audit, approval, kill-switch, and access-review views.
+  - Acceptance: The production build and component/end-to-end smoke tests pass.
+  - Acceptance command:
+  - Result:
+  - Commit:
+  - Blocked reason:
+
+- [ ] **P6.3 — Python SDK and CLI:** Token-aware `Client.call_tool()` and required `cpctl` commands.
+  - Acceptance: SDK and `cpctl` tests pass against a mocked server.
+  - Acceptance command:
+  - Result:
+  - Commit:
+  - Blocked reason:
+
+## P7 Deployment and Documentation
+
+- [ ] **P7.1 — Deployment:** Dockerfiles, deployment configuration, HTTPS and secrets configuration, release migrations, and resettable rate-limited demo tenant.
+  - Acceptance: Deployment configuration validates locally and `docs/DEPLOY.md` documents the deployment procedure.
+  - Acceptance command:
+  - Result:
+  - Commit:
+  - Blocked reason:
+
+- [ ] **P7.2 — Project documentation:** README pitch, architecture, measured results, tradeoffs, failure modes, retrospective, quickstart, and demo script.
+  - Acceptance: An automated documentation test validates every required README and DEMO section, the Mermaid architecture block, measured-only results references, and local documentation links.
+  - Acceptance command:
+  - Result:
+  - Commit:
+  - Blocked reason:
+
+## Deviations
+
+None.
+
+Record each deviation with its SPEC item, exact difference, and reason.
+
+## Blockers
+
+None.
+
+For each `[!]` item, record the blocker, failed checks, affected dependencies, and
+which independent work may continue.

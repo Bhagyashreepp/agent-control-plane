@@ -1,0 +1,6 @@
+{
+  "realm": "agent-control-plane",
+  "enabled": true,
+  "displayName": "Agent Control Plane"
+}
+
