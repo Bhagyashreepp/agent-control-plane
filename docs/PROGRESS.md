@@ -20,11 +20,11 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 
 ## P1 Data and Human Authentication
 
-- [ ] **P1.1 — Data model and migrations:** Models and Alembic migration for all specified tenant-scoped entities, indexes, and seed data.
+- [x] **P1.1 — Data model and migrations:** Models and Alembic migration for all specified tenant-scoped entities, indexes, and seed data.
   - Acceptance: Alembic migration upgrades and downgrades successfully; the seed script succeeds.
-  - Acceptance command:
-  - Result:
-  - Commit:
+  - Acceptance command: `.venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/python -m pytest -q && .venv/bin/alembic downgrade base && .venv/bin/alembic upgrade head && .venv/bin/python -m scripts.seed && .venv/bin/alembic downgrade base && .venv/bin/alembic upgrade head && .venv/bin/python -m scripts.seed`
+  - Result: PASS — lint and format checks passed; 4 tests passed; two complete migration down/up cycles passed; seed completed after both cycles.
+  - Commit: `feat(P1.1): add tenant data model and migrations`
   - Blocked reason:
 
 - [ ] **P1.2 — Human authentication:** Keycloak OIDC login, sessions, and user-to-organization mapping.
