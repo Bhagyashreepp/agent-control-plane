@@ -13,6 +13,7 @@ from api.audit import record_decision
 from api.database import SessionLocal
 from api.models import Agent, Approval, Budget, Grant, Tool, ToolVersion
 from gateway.budgets import enforce_budget
+from gateway.guardrails import contains_prompt_injection, redact_value
 from gateway.policy import evaluate_policy
 from gateway.revocation import is_revoked
 from gateway.secrets import tool_credentials
@@ -48,6 +49,7 @@ def authenticate(authorization: str) -> dict[str, object]:
 @app.post("/call")
 def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dict[str, object]:
     claims = authenticate(authorization)
+    safe_args = redact_value(payload.args)
     with SessionLocal() as session:
         tool = session.scalar(
             select(Tool).where(Tool.org_id == claims["org_id"], Tool.name == payload.tool)
@@ -69,7 +71,7 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
                     org_id=str(claims["org_id"]),
                     agent_id=str(claims["agent_id"]),
                     tool_id=tool.id,
-                    args=payload.args,
+                    args=safe_args,
                     decision="deny",
                     policy_version="grant-v1",
                 )
@@ -83,8 +85,8 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
         if budget is not None:
             reason = enforce_budget(
                 str(claims["agent_id"]),
-                tokens=int(payload.args.get("_tokens", 0)),
-                cost=Decimal(str(payload.args.get("_cost", 0))),
+                tokens=int(safe_args.get("_tokens", 0)),
+                cost=Decimal(str(safe_args.get("_cost", 0))),
                 call_limit=budget.call_limit,
                 token_limit=budget.token_limit,
                 cost_limit=budget.cost_limit,
@@ -101,7 +103,7 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
         decision = evaluate_policy(
             agent={"id": claims["agent_id"], "org_id": claims["org_id"]},
             tool={"id": tool.id, "name": tool.name, "risk_tier": version.risk_tier.value},
-            args=payload.args,
+            args=safe_args,
             environment=str(claims["env"]),
         )
         if decision == "deny":
@@ -111,7 +113,7 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
                     org_id=str(claims["org_id"]),
                     agent_id=str(claims["agent_id"]),
                     tool_id=tool.id,
-                    args=payload.args,
+                    args=safe_args,
                     decision=decision,
                 )
             session.commit()
@@ -123,7 +125,7 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
                     org_id=str(claims["org_id"]),
                     agent_id=str(claims["agent_id"]),
                     tool_id=tool.id,
-                    args=payload.args,
+                    args=safe_args,
                     decision=decision,
                 )
             agent = session.get(Agent, str(claims["agent_id"]))
@@ -133,7 +135,7 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
                 tool_id=tool.id,
                 requester_user_id=agent.owner_user_id,
                 status="pending",
-                request_payload=payload.model_dump_json(),
+                request_payload=ToolCall(tool=payload.tool, args=safe_args).model_dump_json(),
                 expires_at=datetime.now(UTC) + timedelta(minutes=5),
             )
             session.add(approval)
@@ -149,14 +151,20 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
                 org_id=str(claims["org_id"]),
                 agent_id=str(claims["agent_id"]),
                 tool_id=tool.id,
-                args=payload.args,
+                args=safe_args,
                 decision="allow",
             )
         session.commit()
         if tool.name in MOCK_TOOLS:
-            execution_args = dict(payload.args)
+            execution_args = dict(safe_args)
             execution_args["_credentials"] = tool_credentials(
                 session, org_id=str(claims["org_id"]), tool_id=tool.id
             )
-            return {"result": MOCK_TOOLS[tool.name](execution_args)}
-        return {"result": {"tool": tool.name, "args": payload.args, "endpoint": version.endpoint}}
+            result = MOCK_TOOLS[tool.name](execution_args)
+            if contains_prompt_injection(result):
+                raise HTTPException(status_code=502, detail="tool output blocked: prompt injection")
+            return {"result": result}
+        result = {"tool": tool.name, "args": safe_args, "endpoint": version.endpoint}
+        if contains_prompt_injection(result):
+            raise HTTPException(status_code=502, detail="tool output blocked: prompt injection")
+        return {"result": result}

@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select, text
 
 from api.models import AuditLog
+from gateway.guardrails import redact_value
 
 GENESIS_HASH = "0" * 64
 SENSITIVE_KEY = re.compile(r"(?i)(password|secret|token|api[_-]?key|authorization)")
@@ -19,7 +20,7 @@ def redact(value):
         }
     if isinstance(value, list):
         return [redact(item) for item in value]
-    return value
+    return redact_value(value)
 
 
 def record_decision(

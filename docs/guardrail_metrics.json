@@ -1,0 +1,6 @@
+{
+  "positive_fixtures": 30,
+  "negative_fixtures": 30,
+  "precision": 1.0,
+  "recall": 1.0
+}

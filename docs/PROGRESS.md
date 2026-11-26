@@ -124,11 +124,11 @@ SPEC dependency order and may not be merged, skipped, or reordered.
   - Commit: `feat(P4.4): encrypt gateway tool credentials`
   - Blocked reason:
 
-- [ ] **P4.5 — Guardrails:** PII and API-key redaction plus prompt-injection scanning for tool output.
+- [x] **P4.5 — Guardrails:** PII and API-key redaction plus prompt-injection scanning for tool output.
   - Acceptance: Thirty positive and thirty negative fixtures run; precision and recall are printed and saved.
-  - Acceptance command:
-  - Result:
-  - Commit:
+  - Acceptance command: `.venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/python -m pytest -q tests/test_guardrails.py && .venv/bin/python -m scripts.evaluate_guardrails`
+  - Result: PASS — recursive PII/API-key redaction and injection blocking passed; 30 positive + 30 negative fixtures measured precision=1.000, recall=1.000 and saved.
+  - Commit: `feat(P4.5): add data and prompt guardrails`
   - Blocked reason:
 
 ## P5 Testing and Security
