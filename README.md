@@ -39,13 +39,13 @@ emulation on an Apple Silicon host.
 
 | Metric | Measured value |
 |---|---:|
-| Completed gateway iterations | 549 |
-| Direct p50 | 1.040 ms |
-| Direct p95 | 2.065 ms |
-| Gateway p50 | 9.778 ms |
-| Gateway p95 | 19.921 ms |
-| Gateway overhead p50 | 8.738 ms |
-| Gateway overhead p95 | 17.856 ms |
+| Completed gateway iterations | 479 |
+| Direct p50 | 1.505 ms |
+| Direct p95 | 3.715 ms |
+| Gateway p50 | 13.182 ms |
+| Gateway p95 | 38.468 ms |
+| Gateway overhead p50 | 11.677 ms |
+| Gateway overhead p95 | 34.754 ms |
 | OPA-down fail-closed | true |
 | Redis-down fail-closed | true |
 
@@ -110,4 +110,3 @@ for production configuration.
 - [Measured results](docs/results.md)
 - [Implementation progress](docs/PROGRESS.md)
 - [Source specification](docs/SPEC.md)
-
