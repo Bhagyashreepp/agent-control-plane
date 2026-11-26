@@ -1,0 +1,113 @@
+# Agent Control Plane
+
+Agent Control Plane is a deny-by-default governance gateway for AI agents. It gives every
+agent a short-lived identity, checks tenant-scoped grants and Rego policy before every tool
+call, enforces budgets and revocation in Redis, and writes each decision to a tamper-evident
+audit chain. Operators get approval workflows, observability, a governance dashboard, and a
+Python SDK/CLI in one local stack.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Human[Human operator] -->|OIDC| API[Control-plane API]
+    Human --> Web[Next.js dashboard]
+    Web --> API
+    Agent[AI agent] -->|RS256 token + tool call| Gateway[Policy gateway]
+    API --> DB[(PostgreSQL)]
+    API --> Redis[(Redis)]
+    Gateway --> DB
+    Gateway --> Redis
+    Gateway --> OPA[OPA / Rego]
+    Gateway -->|allowed call| Tool[Registered tool]
+    Gateway --> Audit[Hash-chained audit log]
+    Audit --> DB
+    API --> Telemetry[OpenTelemetry / Prometheus]
+    Gateway --> Telemetry
+    Telemetry --> Grafana[Grafana]
+```
+
+The API owns human authentication, registries, credentials, approvals, and revocation. The
+gateway is the enforcement point: identity, replay/revocation, grant, budget, policy, audit,
+guardrail, and forwarding checks all remain on the call path. See the full [specification](docs/SPEC.md).
+
+## Measured results
+
+These are measured values copied from [the benchmark record](docs/results.md), not projections.
+The recorded run used five concurrent k6 virtual users for ten seconds; OPA ran under amd64
+emulation on an Apple Silicon host.
+
+| Metric | Measured value |
+|---|---:|
+| Completed gateway iterations | 549 |
+| Direct p50 | 1.040 ms |
+| Direct p95 | 2.065 ms |
+| Gateway p50 | 9.778 ms |
+| Gateway p95 | 19.921 ms |
+| Gateway overhead p50 | 8.738 ms |
+| Gateway overhead p95 | 17.856 ms |
+| OPA-down fail-closed | true |
+| Redis-down fail-closed | true |
+
+The benchmark includes JWT validation, Redis revocation and replay checks, grant resolution,
+budget charging, OPA evaluation, a committed audit insert, and forwarding to the same mock
+tool used by the direct baseline. Reproduce it with the commands in [the results record](docs/results.md).
+
+## Tradeoffs
+
+- **Fail-closed vs. fail-open:** OPA or Redis loss denies calls, preserving the security
+  boundary at the cost of agent availability. This is the right default for governed tools;
+  deployments needing emergency continuity should design an explicit, audited break-glass path.
+- **Short tokens vs. introspection:** ten-minute signed RS256 tokens avoid an introspection
+  network hop and limit credential lifetime. Immediate revocation still needs Redis on every
+  call, and key rotation must retain old public keys until issued tokens expire.
+- **Sidecar vs. in-process:** a separate gateway centralizes enforcement across agent runtimes
+  and keeps policy code out of tools. It adds a network hop and operational dependency; an
+  in-process library would be faster but easier to bypass and harder to update consistently.
+
+## Failure modes
+
+- OPA or Redis unreachable: the gateway denies the call; operators inspect service health and
+  restore the dependency before retrying.
+- PostgreSQL unavailable or audit insertion fails: the request cannot complete safely because
+  grants and the durable decision record are unavailable.
+- Key mismatch or expired/replayed token: authentication fails; the SDK obtains a fresh token.
+- Approval timeout or missing approver: destructive work remains paused and expires to denial.
+- Tool timeout, malformed output, or prompt-injection signal: the gateway returns failure or
+  blocks the output; the decision remains observable through metrics and audit data.
+- Budget exhausted or agent revoked: the next call is rejected with no direct tool access.
+
+## What I'd do differently
+
+I would separate API and gateway deployment manifests from the start, use a managed key service
+instead of a mounted PEM, and model migrations as backward-compatible expand/contract releases.
+I would also add multi-region consistency tests for revocation and audit ordering, browser-driven
+dashboard tests, and longer load runs before selecting production SLOs. The current measured run
+is a development-host baseline, not a capacity claim.
+
+## Quickstart
+
+Prerequisites: Docker with Compose, Python 3.11 or newer, and a local virtual environment with
+the project and `dev` extras installed.
+
+```bash
+python -m scripts.generate_dev_key
+docker compose up --build --detach --wait
+.venv/bin/alembic upgrade head
+.venv/bin/python -m scripts.seed
+.venv/bin/python -m pytest -q
+```
+
+Open the dashboard at `http://localhost:3000`, API health at `http://localhost:8000/health`,
+gateway health at `http://localhost:8001/health`, and Grafana at `http://localhost:3001`.
+Follow [the demo script](docs/DEMO.md) for the governance story and [deployment guide](docs/DEPLOY.md)
+for production configuration.
+
+## Documentation
+
+- [Demo script](docs/DEMO.md)
+- [Deployment guide](docs/DEPLOY.md)
+- [Measured results](docs/results.md)
+- [Implementation progress](docs/PROGRESS.md)
+- [Source specification](docs/SPEC.md)
+

@@ -200,11 +200,11 @@ SPEC dependency order and may not be merged, skipped, or reordered.
   - Commit: `feat(P7.1): add production deployment workflow`
   - Blocked reason:
 
-- [ ] **P7.2 — Project documentation:** README pitch, architecture, measured results, tradeoffs, failure modes, retrospective, quickstart, and demo script.
+- [x] **P7.2 — Project documentation:** README pitch, architecture, measured results, tradeoffs, failure modes, retrospective, quickstart, and demo script.
   - Acceptance: An automated documentation test validates every required README and DEMO section, the Mermaid architecture block, measured-only results references, and local documentation links.
-  - Acceptance command:
-  - Result:
-  - Commit:
+  - Acceptance command: `.venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/python -m pytest -q`
+  - Result: PASS — lint and format passed; all 55 tests passed. Documentation tests verified every required README and DEMO section, Mermaid architecture, exact agreement of README result rows with `docs/results.md`, and resolvable local links.
+  - Commit: `feat(P7.2): document architecture results and demo`
   - Blocked reason:
 
 ## Deviations
