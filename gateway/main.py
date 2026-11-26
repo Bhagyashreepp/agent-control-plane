@@ -14,6 +14,7 @@ from api.database import SessionLocal
 from api.models import Agent, Approval, Budget, Grant, Tool, ToolVersion
 from gateway.budgets import enforce_budget
 from gateway.policy import evaluate_policy
+from gateway.revocation import is_revoked
 from gateway.tools import MOCK_TOOLS
 
 app = FastAPI(title="Agent Control Plane Gateway")
@@ -35,9 +36,12 @@ def authenticate(authorization: str) -> dict[str, object]:
     token = authorization.removeprefix("Bearer ")
     unverified = jwt.decode(token, options={"verify_signature": False})
     try:
-        return validate_agent_token(token, str(unverified.get("org_id")))
+        claims = validate_agent_token(token, str(unverified.get("org_id")))
     except jwt.PyJWTError as exc:
         raise HTTPException(status_code=401, detail="invalid agent token") from exc
+    if is_revoked(str(claims["agent_id"])):
+        raise HTTPException(status_code=401, detail="agent revoked")
+    return claims
 
 
 @app.post("/call")

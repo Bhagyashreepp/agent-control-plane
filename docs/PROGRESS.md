@@ -110,11 +110,11 @@ SPEC dependency order and may not be merged, skipped, or reordered.
   - Commit: `feat(P4.2): enforce Redis agent budgets`
   - Blocked reason:
 
-- [ ] **P4.3 — Kill switch:** Agent revocation endpoint and per-call Redis revocation enforcement.
+- [x] **P4.3 — Kill switch:** Agent revocation endpoint and per-call Redis revocation enforcement.
   - Acceptance: A revoked agent is blocked on its next call and measured revoke-to-block latency is recorded.
-  - Acceptance command:
-  - Result:
-  - Commit:
+  - Acceptance command: `docker compose up --detach --wait redis && .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/python -m pytest -q -s tests/test_revocation.py`
+  - Result: PASS — revoked agent blocked on next authentication; measured revoke-to-block latency was 15.254 ms.
+  - Commit: `feat(P4.3): add agent kill switch`
   - Blocked reason:
 
 - [ ] **P4.4 — Tool secrets:** Fernet encryption, gateway injection, and prevention of agent-visible disclosure.
