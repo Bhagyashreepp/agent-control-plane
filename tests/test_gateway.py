@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 from fastapi.testclient import TestClient
 
 from api.agent_identity import keys
@@ -25,16 +27,22 @@ def token(agent_id: str) -> str:
 
 
 def test_granted_is_200_and_no_grant_is_403() -> None:
+    suffix = uuid4().hex
     with SessionLocal.begin() as session:
         user = session.query(User).filter_by(org_id=ORG_ID).first()
-        granted = Agent(org_id=ORG_ID, name="granted-agent", owner_user_id=user.id)
-        denied = Agent(org_id=ORG_ID, name="denied-agent", owner_user_id=user.id)
-        tool = Tool(org_id=ORG_ID, name="gateway.test")
+        granted = Agent(org_id=ORG_ID, name=f"granted-agent-{suffix}", owner_user_id=user.id)
+        denied = Agent(org_id=ORG_ID, name=f"denied-agent-{suffix}", owner_user_id=user.id)
+        tool_name = f"gateway.test-{suffix}"
+        tool = Tool(org_id=ORG_ID, name=tool_name)
         session.add_all([granted, denied, tool])
         session.flush()
         session.add(
             ToolVersion(
-                org_id=ORG_ID, tool_id=tool.id, version=1, risk_tier="read", endpoint="http://mock"
+                org_id=ORG_ID,
+                tool_id=tool.id,
+                version=1,
+                risk_tier="read",
+                endpoint="mock://github.read_issue",
             )
         )
         session.add(
@@ -42,7 +50,7 @@ def test_granted_is_200_and_no_grant_is_403() -> None:
         )
         granted_id, denied_id = granted.id, denied.id
     client = TestClient(app)
-    body = {"tool": "gateway.test", "args": {"issue": 1}}
+    body = {"tool": tool_name, "args": {"issue": 1}}
     assert (
         client.post(
             "/call", json=body, headers={"Authorization": f"Bearer {token(granted_id)}"}

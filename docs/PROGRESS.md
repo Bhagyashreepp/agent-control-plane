@@ -149,10 +149,17 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 
 - [x] **P5.3 — Load and chaos testing:** k6 direct-versus-gateway latency and fail-closed OPA/Redis chaos checks.
   - Acceptance: k6 and chaos checks run; `docs/results.md` contains measured p50/p95 and fail-closed results.
-  - Acceptance command: `docker run --rm -v "$PWD/tests/load:/scripts:ro" -v "$PWD/docs:/results" grafana/k6:latest run --summary-export=/results/k6-summary.json /scripts/gateway.js && .venv/bin/python -m scripts.chaos_test && .venv/bin/python -m scripts.write_results`
-  - Result: PASS — 23,632 k6 iterations; measured overhead p50=0.006 ms, p95=0.019 ms; OPA-down and Redis-down both denied; numbers saved to `docs/results.md`.
+  - Acceptance command: `.venv/bin/python -m scripts.run_full_benchmark && .venv/bin/python -m scripts.chaos_test && .venv/bin/python -m scripts.write_results`
+  - Result: PASS — 549 full-path gateway iterations with 549 audit inserts and 549 Redis budget charges; direct p50/p95=1.040/2.065 ms, gateway p50/p95=9.778/19.921 ms, overhead p50/p95=8.738/17.856 ms; OPA-down and Redis-down both denied. OPA ran under amd64 emulation on Apple Silicon.
   - Commit: `feat(P5.3): measure load and chaos behavior`
   - Blocked reason:
+
+### Pre-P5.4 verification
+
+- Test database isolation: `tests/conftest.py` selects `control_plane_test`; DB-touching tests use UUID-suffixed registry names and retain rows referenced by the append-only audit log.
+- Repeatability command: `.venv/bin/pytest -q && .venv/bin/pytest -q && .venv/bin/pytest -q`
+- Repeatability result: PASS — run 1: 46 passed; run 2: 46 passed; run 3: 46 passed, consecutively against the same `control_plane_test` database.
+- Benchmark path: direct posts to the standalone mock tool; gateway posts to `/call` and executes RS256 JWT validation, Redis revocation/replay checks, grant/tool resolution, Redis budget charging, OPA evaluation, committed hash-chain audit insertion, and forwarding to the same mock tool.
 
 - [ ] **P5.4 — CI security gates:** Lint, unit, Rego, authorization, attack, audit, and latency gates.
   - Acceptance: The CI-equivalent local suite passes normally, fails after a deliberate permission defect, and passes again after restoration.

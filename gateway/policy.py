@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 import httpx
 
 OPA_URL = os.getenv("OPA_URL", "http://127.0.0.1:8181")
+opa_client = httpx.Client(timeout=2)
 
 
 def evaluate_policy(
@@ -23,10 +24,9 @@ def evaluate_policy(
         "call_count": call_count,
     }
     try:
-        response = httpx.post(
+        response = opa_client.post(
             f"{OPA_URL}/v1/data/agent_control_plane/decision",
             json={"input": policy_input},
-            timeout=2,
         )
         response.raise_for_status()
         decision = response.json().get("result")

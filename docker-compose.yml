@@ -70,6 +70,11 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+    environment:
+      DATABASE_URL: postgresql+psycopg://control_plane:local-development-only@postgres:5432/control_plane
+      AGENT_JWT_KEY_PATH: /run/keys/agent-jwt.pem
+    volumes:
+      - ./.local/keys:/run/keys:ro
     ports:
       - "8000:8000"
 
@@ -87,6 +92,10 @@ services:
     environment:
       OPA_URL: http://opa:8181
       REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: postgresql+psycopg://control_plane:local-development-only@postgres:5432/control_plane
+      AGENT_JWT_KEY_PATH: /run/keys/agent-jwt.pem
+    volumes:
+      - ./.local/keys:/run/keys:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')"]
       interval: 5s
@@ -109,6 +118,19 @@ services:
       retries: 20
     ports:
       - "3000:3000"
+
+  mock-tool:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    command: ["uvicorn", "gateway.mock_server:app", "--host", "0.0.0.0", "--port", "8090"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "8090:8090"
 
 volumes:
   postgres_data:

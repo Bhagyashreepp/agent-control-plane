@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 
 import jwt
 import pytest
@@ -17,7 +18,7 @@ def provision() -> tuple[str, str]:
         user = session.query(User).filter_by(org_id=ORG_ID).first()
         agent = Agent(
             org_id=ORG_ID,
-            name=f"token-agent-{datetime.now(UTC).timestamp()}",
+            name=f"token-agent-{uuid4().hex}",
             owner_user_id=user.id,
         )
         session.add(agent)

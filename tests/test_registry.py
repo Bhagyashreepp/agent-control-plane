@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 from fastapi.testclient import TestClient
 
 from api.database import SessionLocal
@@ -14,9 +16,10 @@ def identity(*roles: str) -> Identity:
 
 
 def test_agent_and_tool_crud_versioning_and_promotion() -> None:
+    suffix = uuid4().hex
     app.dependency_overrides[current_identity] = lambda: identity("org_admin", "approver")
     client = TestClient(app)
-    agent = client.post("/registry/agents", json={"name": "builder"})
+    agent = client.post("/registry/agents", json={"name": f"builder-{suffix}"})
     assert agent.status_code == 201
     agent_id = agent.json()["id"]
     assert client.get(f"/registry/agents/{agent_id}").status_code == 200
@@ -25,7 +28,7 @@ def test_agent_and_tool_crud_versioning_and_promotion() -> None:
     assert client.post(f"/registry/agents/{agent_id}/versions/1/promote").json() == {
         "environment": "prod"
     }
-    tool = client.post("/registry/tools", json={"name": "github.read_issue"})
+    tool = client.post("/registry/tools", json={"name": f"github.read_issue-{suffix}"})
     assert tool.status_code == 201
     tool_id = tool.json()["id"]
     assert (

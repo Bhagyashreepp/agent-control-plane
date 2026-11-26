@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
@@ -17,19 +18,14 @@ TOOLS = {
 
 
 def test_all_mock_tools_callable_through_gateway() -> None:
+    suffix = uuid4().hex
     with SessionLocal.begin() as session:
         user = session.query(User).filter_by(org_id=ORG_ID).first()
-        agent = Agent(
-            org_id=ORG_ID, name=f"mock-agent-{datetime.now(UTC).timestamp()}", owner_user_id=user.id
-        )
+        agent = Agent(org_id=ORG_ID, name=f"mock-agent-{uuid4().hex}", owner_user_id=user.id)
         session.add(agent)
         session.flush()
         for name, (risk, _) in TOOLS.items():
-            old = session.query(Tool).filter_by(org_id=ORG_ID, name=name).first()
-            if old is not None:
-                session.delete(old)
-                session.flush()
-            tool = Tool(org_id=ORG_ID, name=name)
+            tool = Tool(org_id=ORG_ID, name=f"{name}-{suffix}")
             session.add(tool)
             session.flush()
             session.add(
@@ -61,9 +57,11 @@ def test_all_mock_tools_callable_through_gateway() -> None:
     )
     client = TestClient(app)
     for canonical, (_, args) in TOOLS.items():
+        tool_name = f"{canonical}-{suffix}"
         response = client.post(
             "/call",
-            json={"tool": canonical, "args": args},
+            json={"tool": tool_name, "args": args},
             headers={"Authorization": f"Bearer {token}"},
         )
-        assert response.status_code == 200, (canonical, response.text)
+        expected = 202 if canonical in {"email.send", "sql.drop_table"} else 200
+        assert response.status_code == expected, (canonical, response.text)

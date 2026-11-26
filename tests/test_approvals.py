@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
@@ -21,10 +22,10 @@ def setup_approval(*, expired: bool = False) -> tuple[str, str, str]:
             session.flush()
         agent = Agent(
             org_id=ORG_ID,
-            name=f"approval-agent-{datetime.now(UTC).timestamp()}",
+            name=f"approval-agent-{uuid4().hex}",
             owner_user_id=users[0].id,
         )
-        tool = Tool(org_id=ORG_ID, name=f"approval-tool-{datetime.now(UTC).timestamp()}")
+        tool = Tool(org_id=ORG_ID, name=f"approval-tool-{uuid4().hex}")
         session.add_all([agent, tool])
         session.flush()
         approval = Approval(

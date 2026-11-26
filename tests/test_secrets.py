@@ -1,5 +1,5 @@
 import logging
-from datetime import UTC, datetime
+from uuid import uuid4
 
 from api.database import SessionLocal
 from api.models import Tool, ToolCredential
@@ -11,7 +11,7 @@ from scripts.seed import ORG_ID
 def test_tool_secret_encrypted_injected_and_never_logged_or_returned(caplog) -> None:
     plaintext = "super-secret-tool-token"
     with SessionLocal.begin() as session:
-        tool = Tool(org_id=ORG_ID, name=f"secret-tool-{datetime.now(UTC).timestamp()}")
+        tool = Tool(org_id=ORG_ID, name=f"secret-tool-{uuid4().hex}")
         session.add(tool)
         session.flush()
         encrypted = encrypt_secret(plaintext)

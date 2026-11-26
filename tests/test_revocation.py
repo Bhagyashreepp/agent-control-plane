@@ -1,5 +1,6 @@
 import time
 from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException
@@ -23,7 +24,7 @@ def test_revoke_blocks_next_call_and_records_latency() -> None:
             session.flush()
         agent = Agent(
             org_id=ORG_ID,
-            name=f"revoked-agent-{datetime.now(UTC).timestamp()}",
+            name=f"revoked-agent-{uuid4().hex}",
             owner_user_id=user.id,
         )
         session.add(agent)

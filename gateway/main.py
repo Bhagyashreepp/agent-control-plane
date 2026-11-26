@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
+import httpx
 import jwt
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import JSONResponse
@@ -20,6 +21,7 @@ from gateway.secrets import tool_credentials
 from gateway.tools import MOCK_TOOLS
 
 app = FastAPI(title="Agent Control Plane Gateway")
+tool_client = httpx.Client(timeout=10)
 
 
 @app.get("/health", tags=["system"])
@@ -159,16 +161,22 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
                 decision="allow",
             )
         session.commit()
-        if tool.name in MOCK_TOOLS:
+        mock_name = version.endpoint.removeprefix("mock://")
+        if mock_name in MOCK_TOOLS:
             execution_args = dict(safe_args)
             execution_args["_credentials"] = tool_credentials(
                 session, org_id=str(claims["org_id"]), tool_id=tool.id
             )
-            result = MOCK_TOOLS[tool.name](execution_args)
+            result = MOCK_TOOLS[mock_name](execution_args)
             if contains_prompt_injection(result):
                 raise HTTPException(status_code=502, detail="tool output blocked: prompt injection")
             return {"result": result}
-        result = {"tool": tool.name, "args": safe_args, "endpoint": version.endpoint}
+        try:
+            forwarded = tool_client.post(version.endpoint, json=safe_args)
+            forwarded.raise_for_status()
+            result = forwarded.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            raise HTTPException(status_code=502, detail="tool forwarding failed") from exc
         if contains_prompt_injection(result):
             raise HTTPException(status_code=502, detail="tool output blocked: prompt injection")
         return {"result": result}

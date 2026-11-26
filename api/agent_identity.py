@@ -6,6 +6,7 @@ import threading
 from datetime import UTC, datetime, timedelta
 
 import jwt
+from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -28,7 +29,19 @@ class KeyStore:
         self._lock = threading.Lock()
         self._keys: dict[str, rsa.RSAPrivateKey] = {}
         self.current_kid = ""
-        self.rotate()
+        key_path = os.getenv("AGENT_JWT_KEY_PATH")
+        if key_path and os.path.exists(key_path):
+            private = serialization.load_pem_private_key(open(key_path, "rb").read(), password=None)
+            kid = hashlib.sha256(
+                private.public_key().public_bytes(
+                    serialization.Encoding.DER,
+                    serialization.PublicFormat.SubjectPublicKeyInfo,
+                )
+            ).hexdigest()[:16]
+            self._keys[kid] = private
+            self.current_kid = kid
+        else:
+            self.rotate()
 
     def rotate(self) -> str:
         with self._lock:
