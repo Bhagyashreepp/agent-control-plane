@@ -17,8 +17,11 @@ docker compose up --detach --build --wait
 
 Keycloak is available to the host at `http://localhost:8080`. Open
 `http://localhost:8000/auth/login` to sign in; the callback returns to the dashboard at
-`http://localhost:3000`. The API uses `http://keycloak:8080` for token exchange inside
-Docker, while the browser uses the published host URL.
+`http://localhost:3000`. The browser always uses the published host URL.
+
+Keycloak advertises the host-reachable `http://localhost:8080` issuer. The API reaches
+that same issuer through Docker's `host.docker.internal` address, preventing issuer
+mismatches during the authorization-code exchange.
 
 The local realm seeds one user for each application role:
 

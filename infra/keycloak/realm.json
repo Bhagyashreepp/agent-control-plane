@@ -29,11 +29,11 @@
     }
   ],
   "users": [
-    {"id":"demo-admin","username":"admin","email":"admin@example.invalid","enabled":true,"emailVerified":true,"credentials":[{"type":"password","value":"local-admin","temporary":false}]},
-    {"id":"demo-platform-engineer","username":"platform-engineer","email":"platform-engineer@example.invalid","enabled":true,"emailVerified":true,"credentials":[{"type":"password","value":"local-platform-engineer","temporary":false}]},
-    {"id":"demo-agent-owner","username":"agent-owner","email":"agent-owner@example.invalid","enabled":true,"emailVerified":true,"credentials":[{"type":"password","value":"local-agent-owner","temporary":false}]},
-    {"id":"demo-approver","username":"approver","email":"approver@example.invalid","enabled":true,"emailVerified":true,"credentials":[{"type":"password","value":"local-approver","temporary":false}]},
-    {"id":"demo-auditor","username":"auditor","email":"auditor@example.invalid","enabled":true,"emailVerified":true,"credentials":[{"type":"password","value":"local-auditor","temporary":false}]},
-    {"id":"demo-viewer","username":"viewer","email":"viewer@example.invalid","enabled":true,"emailVerified":true,"credentials":[{"type":"password","value":"local-viewer","temporary":false}]}
+    {"id":"demo-admin","username":"admin","firstName":"Demo","lastName":"Admin","email":"admin@example.invalid","enabled":true,"emailVerified":true,"requiredActions":[],"credentials":[{"type":"password","value":"local-admin","temporary":false}]},
+    {"id":"demo-platform-engineer","username":"platform-engineer","firstName":"Demo","lastName":"Platform Engineer","email":"platform-engineer@example.invalid","enabled":true,"emailVerified":true,"requiredActions":[],"credentials":[{"type":"password","value":"local-platform-engineer","temporary":false}]},
+    {"id":"demo-agent-owner","username":"agent-owner","firstName":"Demo","lastName":"Agent Owner","email":"agent-owner@example.invalid","enabled":true,"emailVerified":true,"requiredActions":[],"credentials":[{"type":"password","value":"local-agent-owner","temporary":false}]},
+    {"id":"demo-approver","username":"approver","firstName":"Demo","lastName":"Approver","email":"approver@example.invalid","enabled":true,"emailVerified":true,"requiredActions":[],"credentials":[{"type":"password","value":"local-approver","temporary":false}]},
+    {"id":"demo-auditor","username":"auditor","firstName":"Demo","lastName":"Auditor","email":"auditor@example.invalid","enabled":true,"emailVerified":true,"requiredActions":[],"credentials":[{"type":"password","value":"local-auditor","temporary":false}]},
+    {"id":"demo-viewer","username":"viewer","firstName":"Demo","lastName":"Viewer","email":"viewer@example.invalid","enabled":true,"emailVerified":true,"requiredActions":[],"credentials":[{"type":"password","value":"local-viewer","temporary":false}]}
   ]
 }
