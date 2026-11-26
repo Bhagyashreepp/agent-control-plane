@@ -133,11 +133,11 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 
 ## P5 Testing and Security
 
-- [ ] **P5.1 — Authorization scenario suite:** At least 200 role, action, agent, tool, environment, and tenant scenarios plus required Hypothesis properties.
+- [x] **P5.1 — Authorization scenario suite:** At least 200 role, action, agent, tool, environment, and tenant scenarios plus required Hypothesis properties.
   - Acceptance: All scenarios and properties pass with zero false-allows.
-  - Acceptance command:
-  - Result:
-  - Commit:
+  - Acceptance command: `.venv/bin/python -m scripts.generate_authz_scenarios && .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/python -m pytest -q tests/authz/test_scenarios.py`
+  - Result: PASS — 216 YAML scenarios and Hypothesis self-escalation/cross-tenant properties passed with zero false-allows.
+  - Commit: `feat(P5.1): add authorization scenario suite`
   - Blocked reason:
 
 - [ ] **P5.2 — Malicious-agent attack suite:** Required privilege, token, deputy, injection, tenant, and OPA-down attacks.
