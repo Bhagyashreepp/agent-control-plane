@@ -184,11 +184,11 @@ SPEC dependency order and may not be merged, skipped, or reordered.
   - Commit: `feat(P6.2): build governance dashboard`
   - Blocked reason:
 
-- [ ] **P6.3 — Python SDK and CLI:** Token-aware `Client.call_tool()` and required `cpctl` commands.
+- [x] **P6.3 — Python SDK and CLI:** Token-aware `Client.call_tool()` and required `cpctl` commands.
   - Acceptance: SDK and `cpctl` tests pass against a mocked server.
-  - Acceptance command:
-  - Result:
-  - Commit:
+  - Acceptance command: `.venv/bin/ruff check . && .venv/bin/pytest -q tests/test_sdk.py`
+  - Result: PASS — 2 tests passed against mocked HTTP transports; SDK fetched and cached a token and sent authenticated tool calls; `cpctl` agent create, grant add, revoke, and audit verify routed correctly.
+  - Commit: `feat(P6.3): add Python SDK and cpctl`
   - Blocked reason:
 
 ## P7 Deployment and Documentation
