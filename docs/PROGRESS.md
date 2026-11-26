@@ -161,11 +161,11 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 - Repeatability result: PASS — run 1: 46 passed; run 2: 46 passed; run 3: 46 passed, consecutively against the same `control_plane_test` database.
 - Benchmark path: direct posts to the standalone mock tool; gateway posts to `/call` and executes RS256 JWT validation, Redis revocation/replay checks, grant/tool resolution, Redis budget charging, OPA evaluation, committed hash-chain audit insertion, and forwarding to the same mock tool.
 
-- [ ] **P5.4 — CI security gates:** Lint, unit, Rego, authorization, attack, audit, and latency gates.
+- [x] **P5.4 — CI security gates:** Lint, unit, Rego, authorization, attack, audit, and latency gates.
   - Acceptance: The CI-equivalent local suite passes normally, fails after a deliberate permission defect, and passes again after restoration.
-  - Acceptance command:
-  - Result:
-  - Commit:
+  - Acceptance command: `.venv/bin/python -m scripts.ci_security_gates`; add `registry:write` to the viewer role and rerun (expected failure); restore the permission map and rerun `.venv/bin/python -m scripts.ci_security_gates`.
+  - Result: PASS — normal suite passed; deliberate viewer write permission failed 4 security tests; restored suite passed lint, 46 unit tests, 7 Rego tests, 216 authorization scenarios/properties, 6/6 attacks, audit verification, and the 17.856 ms p95 overhead gate (<20 ms).
+  - Commit: `feat(P5.4): enforce CI security gates`
   - Blocked reason:
 
 ## P6 Observability, UI, and SDK
