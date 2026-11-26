@@ -193,11 +193,11 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 
 ## P7 Deployment and Documentation
 
-- [ ] **P7.1 — Deployment:** Dockerfiles, deployment configuration, HTTPS and secrets configuration, release migrations, and resettable rate-limited demo tenant.
+- [x] **P7.1 — Deployment:** Dockerfiles, deployment configuration, HTTPS and secrets configuration, release migrations, and resettable rate-limited demo tenant.
   - Acceptance: Deployment configuration validates locally and `docs/DEPLOY.md` documents the deployment procedure.
-  - Acceptance command:
-  - Result:
-  - Commit:
+  - Acceptance command: `.venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/python -m pytest -q && docker build -f api/Dockerfile -t agent-control-plane-api:p7.1 .`
+  - Result: PASS — lint and format passed; 51 tests passed including deployment configuration/documentation validation; the production API image built with release-migration and demo-reset assets. Fly's platform validator requires an authenticated token; `docs/DEPLOY.md` documents `fly config validate -c fly.toml` for deployment.
+  - Commit: `feat(P7.1): add production deployment workflow`
   - Blocked reason:
 
 - [ ] **P7.2 — Project documentation:** README pitch, architecture, measured results, tradeoffs, failure modes, retrospective, quickstart, and demo script.
