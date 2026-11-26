@@ -1,6 +1,30 @@
 {
   "realm": "agent-control-plane",
   "enabled": true,
-  "displayName": "Agent Control Plane"
+  "displayName": "Agent Control Plane",
+  "clients": [
+    {
+      "clientId": "control-plane-web",
+      "secret": "local-development-only",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "redirectUris": ["http://localhost:8000/auth/callback"],
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "organization",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "org_id",
+            "claim.value": "00000000-0000-0000-0000-000000000001",
+            "jsonType.label": "String",
+            "userinfo.token.claim": "true",
+            "id.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ]
 }
-

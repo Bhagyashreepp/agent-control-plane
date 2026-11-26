@@ -27,11 +27,11 @@ SPEC dependency order and may not be merged, skipped, or reordered.
   - Commit: `feat(P1.1): add tenant data model and migrations`
   - Blocked reason:
 
-- [ ] **P1.2 — Human authentication:** Keycloak OIDC login, sessions, and user-to-organization mapping.
+- [x] **P1.2 — Human authentication:** Keycloak OIDC login, sessions, and user-to-organization mapping.
   - Acceptance: The login-flow test passes.
-  - Acceptance command:
-  - Result:
-  - Commit:
+  - Acceptance command: `.venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/python -m pytest -q tests/test_auth.py`
+  - Result: PASS — lint and format checks passed; 2 OIDC login-flow/state-validation tests passed against seeded PostgreSQL.
+  - Commit: `feat(P1.2): add Keycloak OIDC login flow`
   - Blocked reason:
 
 - [ ] **P1.3 — Roles and permissions:** Required roles, role-to-permission mapping, and `require_permission` on every route.
