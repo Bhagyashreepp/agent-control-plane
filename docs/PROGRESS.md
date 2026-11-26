@@ -73,11 +73,11 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 
 ## P3 Policy and Audit
 
-- [ ] **P3.1 — OPA integration:** Policy input and allow, deny, or require-approval decisions with fail-closed behavior.
+- [x] **P3.1 — OPA integration:** Policy input and allow, deny, or require-approval decisions with fail-closed behavior.
   - Acceptance: With OPA stopped, the gateway denies the call.
-  - Acceptance command:
-  - Result:
-  - Commit:
+  - Acceptance command: `.venv/bin/ruff check . && .venv/bin/ruff format --check . && docker compose up -d --wait opa && docker compose stop opa && .venv/bin/python -c "...assert evaluate_policy(...) == 'deny'..." && docker compose start opa && .venv/bin/python -m pytest -q tests/test_opa_fail_closed.py`
+  - Result: PASS — lint and format passed; stopped OPA produced deny; OPA restarted healthy; fail-closed test passed.
+  - Commit: `feat(P3.1): fail closed through OPA`
   - Blocked reason:
 
 - [ ] **P3.2 — Rego policies:** Environment matching, call caps, SQL restrictions, destructive approvals, risk tiers, and classification ceilings.

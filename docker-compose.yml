@@ -29,6 +29,8 @@ services:
     command: ["run", "--server", "--addr=0.0.0.0:8181", "/policies"]
     volumes:
       - ./policies:/policies:ro
+    ports:
+      - "8181:8181"
     healthcheck:
       test: ["CMD", "/opa", "eval", "true"]
       interval: 5s
@@ -80,6 +82,8 @@ services:
         condition: service_healthy
       opa:
         condition: service_healthy
+    environment:
+      OPA_URL: http://opa:8181
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')"]
       interval: 5s

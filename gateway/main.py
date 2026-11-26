@@ -6,6 +6,7 @@ from sqlalchemy import select
 from api.agent_identity import validate_agent_token
 from api.database import SessionLocal
 from api.models import Grant, Tool, ToolVersion
+from gateway.policy import evaluate_policy
 from gateway.tools import MOCK_TOOLS
 
 app = FastAPI(title="Agent Control Plane Gateway")
@@ -58,6 +59,16 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
         )
         if version is None:
             raise HTTPException(status_code=503, detail="tool has no active version")
+        decision = evaluate_policy(
+            agent={"id": claims["agent_id"], "org_id": claims["org_id"]},
+            tool={"id": tool.id, "name": tool.name, "risk_tier": version.risk_tier.value},
+            args=payload.args,
+            environment=str(claims["env"]),
+        )
+        if decision == "deny":
+            raise HTTPException(status_code=403, detail="policy denied")
+        if decision == "require_approval":
+            return {"decision": "require_approval"}
         if tool.name in MOCK_TOOLS:
             return {"result": MOCK_TOOLS[tool.name](payload.args)}
         return {"result": {"tool": tool.name, "args": payload.args, "endpoint": version.endpoint}}
