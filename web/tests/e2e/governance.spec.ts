@@ -23,6 +23,12 @@ test("logout ends the application and Keycloak sessions", async ({ page }) => {
   await expect(page.locator("#password")).toBeVisible();
 });
 
+test("unauthenticated dashboard redirects to Keycloak", async ({ page }) => {
+  await page.goto("http://localhost:3000/");
+  await expect(page).toHaveURL(/localhost:8080\/realms\/agent-control-plane/);
+  await expect(page.locator("#username")).toBeVisible();
+});
+
 test("governance workflow runs against the compose stack", async ({ browser }) => {
   const suffix = `${Date.now()}`;
   const agentName = `e2e-agent-${suffix}`;
@@ -44,6 +50,9 @@ test("governance workflow runs against the compose stack", async ({ browser }) =
   await expect(adminPage.getByRole("status")).toContainText("Grant created");
   await adminPage.getByRole("button", { name: "Call sql.drop_table" }).click();
   await expect(adminPage.getByRole("status")).toContainText("Approval requested");
+  const selfApproval = adminPage.locator("article", { hasText: "Approval queue" }).locator("li", { hasText: `${agentName} → ${toolName}` });
+  await selfApproval.getByRole("button", { name: "Approve" }).click();
+  await expect(adminPage.locator("p[role=alert]")).toContainText("self-approval is forbidden");
 
   const approver = await browser.newContext();
   const approverPage = await approver.newPage();

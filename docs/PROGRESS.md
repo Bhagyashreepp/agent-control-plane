@@ -226,6 +226,8 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 - Layer D result: PASS — authorization corpus extended from 216 to 222 cases with six failure modes; 9 property/attack/audit/secret/gateway tests passed; 6/6 attack classes blocked; audit UPDATE/DELETE and tampered-copy checks passed; live API/gateway logs contained none of the prohibited secret patterns.
 - Layer E command: `.venv/bin/ruff check scripts/test_live_sdk_cli.py sdk tests/test_sdk.py && .venv/bin/ruff format --check ... && .venv/bin/python -m pytest -q tests/test_sdk.py && .venv/bin/python -m scripts.test_live_sdk_cli`
 - Layer E result: PASS — 4 SDK/CLI regressions passed and the live stack exercised agent create, grant add, audit verify, revoke, split API/gateway URLs, forced token refresh, two allowed calls, and post-revoke denial. Fixed an expired-token refresh datetime underflow found by the live test.
+- Layer F command: `npm run lint --prefix web && npm run build --prefix web && npm test --prefix web && docker compose up --detach --build --wait web && npm run test:e2e --prefix web`
+- Layer F result: PASS — web lint/build and 3 component checks passed; 3 live Playwright tests passed for logout/relogin, unauthenticated redirect, registration, grants, destructive calls, self-approval denial, second-user approval, revocation/denied call, and audit verification.
 
 ## Deviations
 

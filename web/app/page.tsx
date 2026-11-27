@@ -38,7 +38,11 @@ export default function Home() {
   const load = useCallback(async () => {
     setLoading(true); setError("");
     try { setData(await request("/dashboard")); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to load dashboard"); }
+    catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Unable to load dashboard";
+      if (message === "authentication required") window.location.assign("http://localhost:8000/auth/login");
+      else setError(message);
+    }
     finally { setLoading(false); }
   }, []);
   useEffect(() => {
@@ -101,7 +105,7 @@ export default function Home() {
 
   if (signedOut) return <main><div className="state signed-out"><p className="eyebrow">Session ended</p><h1>Signed out</h1><p>Your application and Keycloak SSO sessions have ended.</p><a className="button primary" href="http://localhost:8000/auth/login">Sign in with Keycloak</a></div></main>;
   if (loading && !data) return <main><p className="state">Loading governance data…</p></main>;
-  if (!data) return <main><div className="state error"><p>{error}</p>{error === "authentication required" && <a className="button primary" href="http://localhost:8000/auth/login">Sign in with Keycloak</a>}<button onClick={load}>Retry</button></div></main>;
+  if (!data) return <main><div className="state error"><p>{error}</p><button onClick={load}>Retry</button></div></main>;
 
   return <main>
     <header><div><p className="eyebrow">Governance workspace</p><h1>Agent Control Plane</h1><p className="lede">Every tool call authenticated, authorized, budgeted, and audited.</p></div><div className="account"><span><strong>{data.identity.name}</strong><small>{data.identity.roles.join(", ")}</small></span><button onClick={load}>Refresh</button><button onClick={() => void logout()}>Log out</button></div></header>
