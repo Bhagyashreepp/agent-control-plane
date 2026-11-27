@@ -1,25 +1,105 @@
 name: CI
-
-on:
-  push:
-  pull_request:
-
-permissions:
-  contents: read
+on: [push, pull_request]
+permissions: {contents: read}
 
 jobs:
-  lint-test:
+  layer-a-unit: &layer
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: python -m pip install -e '.[dev]'
-      - uses: docker/setup-buildx-action@v3
-      - run: docker compose config --quiet
+        with: {python-version: "3.12", cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json}
+      - run: python -m pip install -e '.[dev]' && npm ci --prefix web
       - run: python -m scripts.generate_dev_key
-      - run: docker compose up --detach --build --wait
-      - run: python -m scripts.run_full_benchmark
-      - run: python -m scripts.ci_security_gates
+      - run: PYTHON_BIN=python ALEMBIC_BIN=alembic ONLY_LAYER=A scripts/run_all_tests.sh
+  layer-b-api:
+    <<: *layer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json}
+      - run: python -m pip install -e '.[dev]' && npm ci --prefix web
+      - run: python -m scripts.generate_dev_key
+      - run: PYTHON_BIN=python ALEMBIC_BIN=alembic ONLY_LAYER=B scripts/run_all_tests.sh
+  layer-c-gateway:
+    <<: *layer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json}
+      - run: python -m pip install -e '.[dev]' && npm ci --prefix web
+      - run: python -m scripts.generate_dev_key
+      - run: PYTHON_BIN=python ALEMBIC_BIN=alembic ONLY_LAYER=C scripts/run_all_tests.sh
+  layer-d-security:
+    <<: *layer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json}
+      - run: python -m pip install -e '.[dev]' && npm ci --prefix web
+      - run: python -m scripts.generate_dev_key
+      - run: PYTHON_BIN=python ALEMBIC_BIN=alembic ONLY_LAYER=D scripts/run_all_tests.sh
+  layer-e-sdk-cli:
+    <<: *layer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json}
+      - run: python -m pip install -e '.[dev]' && npm ci --prefix web
+      - run: python -m scripts.generate_dev_key
+      - run: PYTHON_BIN=python ALEMBIC_BIN=alembic ONLY_LAYER=E scripts/run_all_tests.sh
+  layer-f-web:
+    <<: *layer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json}
+      - run: python -m pip install -e '.[dev]' && npm ci --prefix web
+      - run: npx --prefix web playwright install --with-deps chromium
+      - run: python -m scripts.generate_dev_key
+      - run: PYTHON_BIN=python ALEMBIC_BIN=alembic ONLY_LAYER=F scripts/run_all_tests.sh
+  layer-g-observability:
+    <<: *layer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json}
+      - run: python -m pip install -e '.[dev]' && npm ci --prefix web
+      - run: python -m scripts.generate_dev_key
+      - run: PYTHON_BIN=python ALEMBIC_BIN=alembic ONLY_LAYER=G scripts/run_all_tests.sh
+  layer-h-deploy-docs:
+    <<: *layer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json}
+      - run: python -m pip install -e '.[dev]' && npm ci --prefix web
+      - run: python -m scripts.generate_dev_key
+      - run: PYTHON_BIN=python ALEMBIC_BIN=alembic ONLY_LAYER=H scripts/run_all_tests.sh
+  layer-i-performance:
+    <<: *layer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json}
+      - run: python -m pip install -e '.[dev]' && npm ci --prefix web
+      - run: python -m scripts.generate_dev_key
+      - run: PYTHON_BIN=python ALEMBIC_BIN=alembic ONLY_LAYER=I scripts/run_all_tests.sh

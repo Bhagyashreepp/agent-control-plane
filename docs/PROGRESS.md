@@ -234,6 +234,8 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 - Layer H result: PARTIAL — 12 deployment/docs checks passed; Compose validated; API, gateway, and web images built; 3 web checks confirmed no hardcoded samples. `flyctl` is not installed, so Fly's platform validator could not run; this remains a reported gap.
 - Layer I command: `.venv/bin/python -m scripts.run_performance_three`
 - Layer I result: FAIL — all 1,610 full-path iterations succeeded with matching audit/Redis evidence at 5 VUs and OPA/Redis chaos denied; p95 overhead was 25.384, 15.513, and 20.529 ms. The unchanged `<20 ms` gate failed in 2/3 runs.
+- Full-run command: `scripts/run_all_tests.sh` (three consecutive unchanged executions).
+- Full-run result: FAIL identically on all three — A–G PASS, H FAIL (`flyctl` unavailable), I FAIL (20 ms p95 gate). Functional flaky tests: none. Performance gate failures were 1/3, 2/3, and 2/3 benchmark repetitions. Full counts and gaps are in `docs/TEST_REPORT.md`.
 
 ## Deviations
 
