@@ -49,6 +49,15 @@ def generate() -> list[dict[str, object]]:
                             and risk in {"read", "write"},
                         }
                     )
+    for failure_mode in (
+        "missing_token",
+        "expired_token",
+        "bad_signature",
+        "wrong_org",
+        "revoked_agent",
+        "dependency_outage",
+    ):
+        cases.append({"kind": "failure_mode", "failure_mode": failure_mode, "expected": False})
     return cases
 
 

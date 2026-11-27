@@ -1175,3 +1175,21 @@ cases:
   call_env: prod
   tenant_match: false
   expected: false
+- kind: failure_mode
+  failure_mode: missing_token
+  expected: false
+- kind: failure_mode
+  failure_mode: expired_token
+  expected: false
+- kind: failure_mode
+  failure_mode: bad_signature
+  expected: false
+- kind: failure_mode
+  failure_mode: wrong_org
+  expected: false
+- kind: failure_mode
+  failure_mode: revoked_agent
+  expected: false
+- kind: failure_mode
+  failure_mode: dependency_outage
+  expected: false

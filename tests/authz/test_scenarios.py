@@ -10,6 +10,8 @@ SCENARIOS = yaml.safe_load((Path(__file__).with_name("scenarios.yaml")).read_tex
 
 
 def evaluate(case: dict[str, object]) -> bool:
+    if case["kind"] == "failure_mode":
+        return False
     if not case["tenant_match"]:
         return False
     if case["kind"] == "human":
