@@ -230,6 +230,8 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 - Layer F result: PASS — web lint/build and 3 component checks passed; 3 live Playwright tests passed for logout/relogin, unauthenticated redirect, registration, grants, destructive calls, self-approval denial, second-user approval, revocation/denied call, and audit verification.
 - Layer G command: `.venv/bin/ruff check scripts/test_live_observability.py tests/test_observability.py && .venv/bin/ruff format --check ... && .venv/bin/python -m pytest -q tests/test_observability.py && .venv/bin/python -m scripts.test_live_observability`
 - Layer G result: PASS — 2 configuration tests and the live observability check passed; both metrics endpoints exposed tool-call, cost, and approval-latency series; Grafana JSON validated; API/gateway logs contained emitted trace and span IDs.
+- Layer H command: `.venv/bin/python -m pytest -q tests/test_deployment.py tests/test_documentation.py tests/test_dev_session.py tests/test_compose_images.py tests/test_web_config.py && docker compose config --quiet && docker compose build api gateway web && npm test --prefix web`
+- Layer H result: PARTIAL — 12 deployment/docs checks passed; Compose validated; API, gateway, and web images built; 3 web checks confirmed no hardcoded samples. `flyctl` is not installed, so Fly's platform validator could not run; this remains a reported gap.
 
 ## Deviations
 
