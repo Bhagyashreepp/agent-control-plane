@@ -1,6 +1,8 @@
 import tomllib
 from pathlib import Path
 
+import yaml
+
 
 def test_deployment_configuration_and_documentation() -> None:
     config = tomllib.loads(Path("fly.toml").read_text())
@@ -43,3 +45,34 @@ def test_deployment_image_contains_release_and_reset_assets() -> None:
     reset = Path("scripts/reset_demo.py").read_text()
     assert 'os.getenv("REDIS_URL"' in reset
     assert 'scan_iter(match=f"budget:{agent_id}:*"' in reset
+
+
+def test_production_compose_is_host_agnostic_and_hardened() -> None:
+    text = Path("docker-compose.prod.yml").read_text()
+    config = yaml.safe_load(text)
+    assert "ENV=local" not in text and "ENV: local" not in text
+    assert "scripts/dev_session.py" not in text
+    assert "local-development-only" not in text
+    assert "start-dev" not in text
+    assert config["services"]["api"]["environment"]["COOKIE_SECURE"] == "true"
+    for name in ("api", "gateway", "web"):
+        dockerfile = Path(config["services"][name]["build"]["dockerfile"]).read_text()
+        assert "USER " in dockerfile
+        assert "HEALTHCHECK " in dockerfile
+        assert "ENV=local" not in dockerfile
+        assert "scripts/dev_session.py" not in dockerfile
+
+
+def test_production_security_configuration_has_no_defaults() -> None:
+    text = Path("docker-compose.prod.yml").read_text()
+    for required in (
+        "${SESSION_SECRET:?required}",
+        "${OIDC_CLIENT_SECRET:?required}",
+        "${POSTGRES_PASSWORD:?required}",
+        "${KC_BOOTSTRAP_ADMIN_PASSWORD:?required}",
+        "${CORS_ORIGINS:?required}",
+        "${OIDC_CALLBACK_URL:?required}",
+        "${POST_LOGOUT_URL:?required}",
+    ):
+        assert required in text
+    assert "http://localhost" not in text

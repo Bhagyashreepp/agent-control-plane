@@ -1,0 +1,106 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?required}
+      POSTGRES_USER: ${POSTGRES_USER:?required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?required}"]
+    volumes: [redis_data:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a $$REDIS_PASSWORD ping | grep PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?required}
+
+  opa:
+    image: openpolicyagent/opa:1.0.1-static
+    command: ["run", "--server", "--addr=0.0.0.0:8181", "/policies"]
+    volumes: [./policies:/policies:ro]
+    healthcheck:
+      test: ["CMD", "/opa", "eval", "true"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.7
+    command: ["start", "--health-enabled=true", "--proxy-headers=xforwarded"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:?required}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?required}
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL:?required}
+      KC_DB: postgres
+      KC_DB_URL: ${KEYCLOAK_DATABASE_URL:?required}
+      KC_DB_USERNAME: ${POSTGRES_USER:?required}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD:?required}
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000; echo -e 'GET /health/ready HTTP/1.1\r\nhost: localhost\r\nConnection: close\r\n\r\n' >&3; grep '200 OK' <&3"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build: {context: ., dockerfile: api/Dockerfile}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?required}
+      REDIS_URL: ${REDIS_URL:?required}
+      KEYCLOAK_URL: ${KEYCLOAK_URL:?required}
+      KEYCLOAK_PUBLIC_URL: ${KEYCLOAK_PUBLIC_URL:?required}
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:?required}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?required}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?required}
+      OIDC_CALLBACK_URL: ${OIDC_CALLBACK_URL:?required}
+      POST_LOGIN_URL: ${POST_LOGIN_URL:?required}
+      POST_LOGOUT_URL: ${POST_LOGOUT_URL:?required}
+      SESSION_SECRET: ${SESSION_SECRET:?required}
+      COOKIE_SECURE: "true"
+      CORS_ORIGINS: ${CORS_ORIGINS:?required}
+      FERNET_KEY: ${FERNET_KEY:?required}
+      AGENT_JWT_KEY_PATH: /run/secrets/agent_jwt_key
+    secrets: [agent_jwt_key]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      keycloak: {condition: service_healthy}
+
+  gateway:
+    build: {context: ., dockerfile: gateway/Dockerfile}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?required}
+      REDIS_URL: ${REDIS_URL:?required}
+      OPA_URL: http://opa:8181
+      FERNET_KEY: ${FERNET_KEY:?required}
+      AGENT_JWT_KEY_PATH: /run/secrets/agent_jwt_key
+    secrets: [agent_jwt_key]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      opa: {condition: service_healthy}
+
+  web:
+    build: {context: ., dockerfile: web/Dockerfile}
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      GATEWAY_INTERNAL_URL: http://gateway:8001
+    depends_on:
+      api: {condition: service_healthy}
+
+volumes:
+  postgres_data:
+  redis_data:
+
+secrets:
+  agent_jwt_key:
+    file: ${AGENT_JWT_KEY_FILE:?required}

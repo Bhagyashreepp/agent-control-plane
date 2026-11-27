@@ -1,6 +1,7 @@
 import os
 
 from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
 from api.agent_identity import router as agent_identity_router
@@ -14,10 +15,19 @@ from api.registry import router as registry_router
 from api.revocation import router as revocation_router
 
 app = FastAPI(title="Agent Control Plane API", docs_url=None, redoc_url=None, openapi_url=None)
+cors_origins = [origin for origin in os.getenv("CORS_ORIGINS", "").split(",") if origin]
+if cors_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
 app.add_middleware(
     SessionMiddleware,
     secret_key=os.getenv("SESSION_SECRET", "local-development-session-key-change-me"),
-    https_only=False,
+    https_only=os.getenv("COOKIE_SECURE", "false").lower() == "true",
 )
 app.include_router(auth_router)
 app.include_router(dashboard_router)
