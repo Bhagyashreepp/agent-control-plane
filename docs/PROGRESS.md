@@ -214,6 +214,11 @@ SPEC dependency order and may not be merged, skipped, or reordered.
   - Commit: `feat(P7.2): document architecture results and demo`
   - Blocked reason:
 
+## Comprehensive test-suite evidence (2026-11-26)
+
+- Layer A command: `.venv/bin/ruff check tests/unit tests/test_agent_identity.py tests/test_audit.py tests/test_budgets.py tests/test_guardrails.py && .venv/bin/ruff format --check ... && .venv/bin/python -m pytest -q tests/unit tests/test_agent_identity.py tests/test_audit.py tests/test_budgets.py tests/test_guardrails.py && docker run --rm -v "$PWD/policies:/policies:ro" openpolicyagent/opa:0.70.0 test /policies -v`
+- Layer A result: PASS — Ruff/format passed; 11 primitive/JWT/audit/budget/guardrail tests passed; 30 positive + 30 negative injection fixtures retained precision=1.0 and recall=1.0; 7/7 Rego tests passed.
+
 ## Deviations
 
 None.
