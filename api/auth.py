@@ -5,7 +5,7 @@ from urllib.parse import urlencode
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import select
 
 from api.database import SessionLocal
@@ -20,6 +20,7 @@ CLIENT_ID = os.getenv("OIDC_CLIENT_ID", "control-plane-web")
 CLIENT_SECRET = os.getenv("OIDC_CLIENT_SECRET", "local-development-only")
 CALLBACK_URL = os.getenv("OIDC_CALLBACK_URL", "http://localhost:8000/auth/callback")
 POST_LOGIN_URL = os.getenv("POST_LOGIN_URL", "http://localhost:3000")
+POST_LOGOUT_URL = os.getenv("POST_LOGOUT_URL", "http://localhost:3000/?signed_out=1")
 
 
 def oidc_endpoint(path: str) -> str:
@@ -65,7 +66,9 @@ async def exchange_code(code: str) -> dict[str, Any]:
             headers={"Authorization": f"Bearer {tokens['access_token']}"},
         )
         user_response.raise_for_status()
-        return user_response.json()
+        claims = user_response.json()
+        claims["id_token"] = tokens["id_token"]
+        return claims
 
 
 @router.get("/callback", dependencies=[Depends(public_route)])
@@ -87,11 +90,28 @@ async def callback(request: Request, code: str, state: str) -> RedirectResponse:
             session.flush()
         else:
             user.email = email
-        request.session["identity"] = {"user_id": user.id, "org_id": org_id, "subject": subject}
+        request.session["identity"] = {
+            "user_id": user.id,
+            "org_id": org_id,
+            "subject": subject,
+            "id_token": claims.get("id_token"),
+        }
     return RedirectResponse(POST_LOGIN_URL)
 
 
 @router.post("/logout", dependencies=[Depends(require_permission("registry:read"))])
-def logout(request: Request) -> dict[str, str]:
+def logout(request: Request) -> JSONResponse:
+    identity = request.session.get("identity", {})
+    id_token = identity.get("id_token") if isinstance(identity, dict) else None
     request.session.clear()
-    return {"status": "logged_out"}
+    query = {"client_id": CLIENT_ID, "post_logout_redirect_uri": POST_LOGOUT_URL}
+    if isinstance(id_token, str) and id_token:
+        query["id_token_hint"] = id_token
+    response = JSONResponse(
+        {
+            "status": "logged_out",
+            "logout_url": f"{public_oidc_endpoint('logout')}?{urlencode(query)}",
+        }
+    )
+    response.delete_cookie("session", path="/")
+    return response

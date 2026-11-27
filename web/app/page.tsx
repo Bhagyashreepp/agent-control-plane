@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 
 type Named = { id: string; name: string };
 type Dashboard = {
+  identity: { name: string; roles: string[] };
   agents: (Named & { revoked: boolean })[];
   tools: (Named & { version: number | null })[];
   grants: { id: string; agent: string; tool: string; environment: string }[];
@@ -32,6 +33,7 @@ export default function Home() {
   const [toolName, setToolName] = useState("");
   const [risk, setRisk] = useState("destructive");
   const [credentials, setCredentials] = useState<{ agent_id: string; client_id: string; client_secret: string } | null>(null);
+  const [signedOut, setSignedOut] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -39,9 +41,21 @@ export default function Home() {
     catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to load dashboard"); }
     finally { setLoading(false); }
   }, []);
-  // Initial synchronization with the control-plane API.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    // URL state is only available after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (new URLSearchParams(window.location.search).get("signed_out") === "1") setSignedOut(true);
+    else void load();
+  }, [load]);
+
+  async function logout() {
+    setError("");
+    try {
+      const result = await request("/auth/logout", { method: "POST" });
+      setData(null); setSignedOut(true);
+      window.location.assign(result.logout_url);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Logout failed"); }
+  }
 
   async function act(label: string, operation: () => Promise<unknown>) {
     setError(""); setNotice("");
@@ -85,11 +99,12 @@ export default function Home() {
     await load();
   }
 
+  if (signedOut) return <main><div className="state signed-out"><p className="eyebrow">Session ended</p><h1>Signed out</h1><p>Your application and Keycloak SSO sessions have ended.</p><a className="button primary" href="http://localhost:8000/auth/login">Sign in with Keycloak</a></div></main>;
   if (loading && !data) return <main><p className="state">Loading governance data…</p></main>;
   if (!data) return <main><div className="state error"><p>{error}</p>{error === "authentication required" && <a className="button primary" href="http://localhost:8000/auth/login">Sign in with Keycloak</a>}<button onClick={load}>Retry</button></div></main>;
 
   return <main>
-    <header><div><p className="eyebrow">Governance workspace</p><h1>Agent Control Plane</h1><p className="lede">Every tool call authenticated, authorized, budgeted, and audited.</p></div><button onClick={load}>Refresh</button></header>
+    <header><div><p className="eyebrow">Governance workspace</p><h1>Agent Control Plane</h1><p className="lede">Every tool call authenticated, authorized, budgeted, and audited.</p></div><div className="account"><span><strong>{data.identity.name}</strong><small>{data.identity.roles.join(", ")}</small></span><button onClick={load}>Refresh</button><button onClick={() => void logout()}>Log out</button></div></header>
     <section className="status" aria-label="System status"><span><i /> API connected</span><span>Audit chain {data.audit_valid ? "verified" : "invalid"}</span></section>
     {error && <p role="alert" className="banner error">{error}</p>}{notice && <p role="status" className="banner success">{notice}</p>}
     <section className="forms">

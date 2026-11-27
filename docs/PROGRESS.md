@@ -36,6 +36,9 @@ SPEC dependency order and may not be merged, skipped, or reordered.
   - Corrective result: PASS — Keycloak published a host-reachable localhost issuer, all six documented seeded users bypassed profile onboarding, the real authorization-code login worked from Chromium, 66 Python tests passed, and smoke calls returned allowed=200/denied=403.
   - Corrective commit: `fix(P1.2): enable local authentication smoke flow`
   - Latest corrective commit: `fix(P1.2): make Keycloak login host reachable`
+  - Logout corrective acceptance command: `.venv/bin/ruff check api tests && .venv/bin/ruff format --check api tests && .venv/bin/python -m pytest -q tests/test_auth.py tests/test_deployment.py tests/test_permissions.py && npm run lint --prefix web && npm run build --prefix web && npm test --prefix web && docker compose down && docker compose up --detach --build --wait && .venv/bin/alembic upgrade head && .venv/bin/python -m scripts.seed && npm run test:e2e --prefix web`
+  - Logout corrective result: PASS — Ruff and formatting passed; 25 API/auth/deployment/route-authorization tests passed; web lint/build and 3 component checks passed; all 10 Compose services became healthy; 2 live Playwright flows passed, including application-cookie invalidation, Keycloak end-session redirect, signed-out screen, post-logout API 401, and credential re-prompt.
+  - Logout corrective commit: `fix(P1.2): complete application and Keycloak logout`
   - Blocked reason:
 
 - [x] **P1.3 — Roles and permissions:** Required roles, role-to-permission mapping, and `require_permission` on every route.

@@ -27,6 +27,7 @@ def test_local_keycloak_and_session_configuration() -> None:
     assert "KC_HOSTNAME: http://localhost:8080" in compose
     assert "ENV: local" in compose
     assert '"http://localhost:8000/auth/callback"' in realm
+    assert '"post.logout.redirect.uris": "http://localhost:3000/*"' in realm
     assert '"username":"admin"' in realm
 
 

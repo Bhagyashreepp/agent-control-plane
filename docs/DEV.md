@@ -40,6 +40,17 @@ The local realm seeds one user for each application role:
 These credentials and the local session secret are development-only. They are absent
 from the deploy configuration.
 
+## Logout and switch users
+
+Use **Log out** in the dashboard header. Logout clears the control-plane session cookie,
+ends the Keycloak SSO session, and returns to the dashboard's signed-out screen. Protected
+dashboard/API requests then return `401 authentication required`.
+
+To switch between seeded users, log out first, select **Sign in with Keycloak** on the
+signed-out screen, and enter the other username and password from the table above. Because
+the Keycloak session was ended, the login form prompts for credentials instead of silently
+reusing the previous user.
+
 `scripts/smoke.sh` creates a local org-admin session automatically when
 `CONTROL_PLANE_SESSION` is unset. To generate one directly, run:
 

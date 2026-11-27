@@ -9,6 +9,20 @@ async function login(page: Page, username: string, password: string) {
   await expect(page.getByRole("heading", { name: "Agent Control Plane" })).toBeVisible();
 }
 
+test("logout ends the application and Keycloak sessions", async ({ page }) => {
+  await login(page, "viewer", "local-viewer");
+  await expect(page.getByText("viewer@example.invalid")).toBeVisible();
+  await expect(page.getByText("viewer", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Log out" }).click();
+  await expect(page).toHaveURL(/signed_out=1/);
+  await expect(page.getByRole("heading", { name: "Signed out" })).toBeVisible();
+  const status = await page.evaluate(async () => (await fetch("/api/control-plane/dashboard")).status);
+  expect(status).toBe(401);
+  await page.getByRole("link", { name: "Sign in with Keycloak" }).click();
+  await expect(page.locator("#username")).toBeVisible();
+  await expect(page.locator("#password")).toBeVisible();
+});
+
 test("governance workflow runs against the compose stack", async ({ browser }) => {
   const suffix = `${Date.now()}`;
   const agentName = `e2e-agent-${suffix}`;

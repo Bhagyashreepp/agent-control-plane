@@ -19,7 +19,12 @@ def test_oidc_login_flow(monkeypatch) -> None:
 
     async def fake_exchange(code: str) -> dict[str, str]:
         assert code == "authorization-code"
-        return {"sub": "oidc-user", "email": "oidc@example.invalid", "org_id": ORG_ID}
+        return {
+            "sub": "demo-admin",
+            "email": "admin@example.invalid",
+            "org_id": ORG_ID,
+            "id_token": "signed-keycloak-id-token",
+        }
 
     monkeypatch.setattr(auth, "exchange_code", fake_exchange)
     callback = client.get(
@@ -31,9 +36,29 @@ def test_oidc_login_flow(monkeypatch) -> None:
     assert callback.headers["location"] == "http://localhost:3000"
     with auth.SessionLocal() as session:
         assert (
-            session.query(User).filter_by(org_id=ORG_ID, subject="oidc-user").one().email
-            == "oidc@example.invalid"
+            session.query(User).filter_by(org_id=ORG_ID, subject="demo-admin").one().email
+            == "admin@example.invalid"
         )
+
+    dashboard = client.get("/dashboard")
+    assert dashboard.status_code == 200
+    assert dashboard.json()["identity"] == {
+        "name": "admin@example.invalid",
+        "roles": ["org_admin"],
+    }
+
+    logout = client.post("/auth/logout")
+    assert logout.status_code == 200
+    assert logout.json()["status"] == "logged_out"
+    logout_query = parse_qs(urlparse(logout.json()["logout_url"]).query)
+    assert urlparse(logout.json()["logout_url"]).path.endswith("/protocol/openid-connect/logout")
+    assert logout_query == {
+        "client_id": ["control-plane-web"],
+        "id_token_hint": ["signed-keycloak-id-token"],
+        "post_logout_redirect_uri": ["http://localhost:3000/?signed_out=1"],
+    }
+    assert "session=null" in logout.headers["set-cookie"]
+    assert client.get("/dashboard").status_code == 401
 
 
 def test_oidc_callback_rejects_bad_state() -> None:

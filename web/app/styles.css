@@ -33,10 +33,14 @@ li { margin: 8px 0; }
 .row label { min-width: 210px; margin: 0; }
 .state { margin: 20vh auto; max-width: 600px; text-align: center; }
 .state button { margin-left: 10px; }
+.signed-out p:not(.eyebrow) { color: #9cb0c3; margin-bottom: 28px; }
+.account { display: flex; align-items: center; gap: 10px; }
+.account span { display: grid; text-align: right; margin-right: 4px; }
+.account small { color: #9cb0c3; margin-top: 3px; }
 .banner { padding: 12px 16px; border-radius: 10px; }
 .error { color: #ffaaa6; }
 .banner.error { background: #3b1820; }
 .success { background: #11352f; color: #8ee7d4; }
 .empty { color: #7992a8; font-style: italic; }
-@media (max-width: 780px) { .cards { grid-template-columns: 1fr; } header { align-items: flex-start; flex-direction: column; } }
+@media (max-width: 780px) { .cards { grid-template-columns: 1fr; } header { align-items: flex-start; flex-direction: column; } .account { flex-wrap: wrap; } .account span { width: 100%; text-align: left; } }
 @media (max-width: 780px) { .forms { grid-template-columns: 1fr; } }

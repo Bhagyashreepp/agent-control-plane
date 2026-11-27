@@ -7,7 +7,7 @@ from sqlalchemy import and_, exists, func, select
 
 from api.audit import verify_rows
 from api.database import SessionLocal
-from api.models import Agent, Approval, AuditLog, Grant, Policy, Tool, ToolVersion
+from api.models import Agent, Approval, AuditLog, Grant, Policy, Tool, ToolVersion, User
 from api.permissions import Identity, require_permission
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
@@ -17,6 +17,7 @@ DashboardReader = Annotated[Identity, Depends(require_permission("registry:read"
 @router.get("")
 def dashboard(identity: DashboardReader) -> dict[str, object]:
     with SessionLocal() as session:
+        user = session.get(User, identity.user_id)
         agents = list(session.scalars(select(Agent).where(Agent.org_id == identity.org_id)))
         tools = list(session.scalars(select(Tool).where(Tool.org_id == identity.org_id)))
         grants = list(
@@ -82,6 +83,10 @@ def dashboard(identity: DashboardReader) -> dict[str, object]:
             )
         }
     return {
+        "identity": {
+            "name": user.email if user is not None else identity.user_id,
+            "roles": sorted(identity.roles),
+        },
         "agents": [{"id": row.id, "name": row.name, "revoked": row.revoked} for row in agents],
         "tools": [
             {"id": row.id, "name": row.name, "version": versions.get(row.id)} for row in tools

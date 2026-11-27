@@ -5,7 +5,10 @@ import test from "node:test";
 
 test("dashboard contains every required governance component", async () => {
   const source = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
-  for (const label of ["Agents", "Tools", "Grants", "Policies", "Live audit log", "Approval queue", "Kill switch", "Access review", "Verify chain"]) assert.match(source, new RegExp(label));
+  for (const label of ["Agents", "Tools", "Grants", "Policies", "Live audit log", "Approval queue", "Kill switch", "Access review", "Verify chain", "Log out", "Signed out"]) assert.match(source, new RegExp(label));
+  assert.match(source, /data\.identity\.name/);
+  assert.match(source, /data\.identity\.roles/);
+  assert.match(source, /\/auth\/logout/);
 });
 
 test("dashboard contains no hardcoded sample metrics or audit rows", async () => {
