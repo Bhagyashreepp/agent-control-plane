@@ -12,6 +12,21 @@ the hash-chained audit row, and forwards to that same mock-tool endpoint.
 Hardware: Apple M4 (`arm64`), Docker Desktop. Each run used 5 concurrent k6 virtual users for
 10 seconds. OPA used the native `linux/arm64` manifest of `openpolicyagent/opa:1.0.1-static`.
 
+| Metric | Measured value |
+|---|---:|
+| Completed gateway iterations | 497 |
+| Direct p50 | 1.210 ms |
+| Direct p95 | 1.760 ms |
+| Gateway p50 | 11.690 ms |
+| Gateway p95 | 19.190 ms |
+| Gateway overhead p50 | 10.480 ms |
+| Gateway overhead p95 | 17.430 ms |
+| OPA-down fail-closed | true |
+| Redis-down fail-closed | true |
+
+This final native-arm64 confirmation followed the required five-run set; it does not replace the
+five-run gate verdict below.
+
 | Run | Iterations | Direct p50/p95 ms | Gateway p50/p95 ms | Overhead p50/p95 ms | Gate |
 |---:|---:|---:|---:|---:|---:|
 | 1 | 419 | 1.425 / 2.813 | 12.996 / 32.231 | 11.571 / 29.418 | FAIL |

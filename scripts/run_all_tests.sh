@@ -24,7 +24,7 @@ run_layer() {
 layer_a() {
   "$PYTHON" -m pytest -q tests/unit tests/test_agent_identity.py tests/test_audit.py tests/test_budgets.py tests/test_guardrails.py &&
     "$PYTHON" -m scripts.evaluate_guardrails &&
-    docker run --rm -v "$ROOT/policies:/policies:ro" openpolicyagent/opa:0.70.0 test /policies -v
+    docker run --rm -v "$ROOT/policies:/policies:ro" openpolicyagent/opa:1.0.1-static test /policies -v
 }
 layer_b() {
   DATABASE_URL=postgresql+psycopg://control_plane:local-development-only@localhost:5432/control_plane_test "$ALEMBIC" downgrade base &&

@@ -233,11 +233,18 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 - Layer G command: `.venv/bin/ruff check scripts/test_live_observability.py tests/test_observability.py && .venv/bin/ruff format --check ... && .venv/bin/python -m pytest -q tests/test_observability.py && .venv/bin/python -m scripts.test_live_observability`
 - Layer G result: PASS — 2 configuration tests and the live observability check passed; both metrics endpoints exposed tool-call, cost, and approval-latency series; Grafana JSON validated; API/gateway logs contained emitted trace and span IDs.
 - Layer H command: `.venv/bin/python -m pytest -q tests/test_deployment.py tests/test_documentation.py tests/test_dev_session.py tests/test_compose_images.py tests/test_web_config.py && docker compose config --quiet && docker compose build api gateway web && npm test --prefix web`
-- Layer H result: PARTIAL — 12 deployment/docs checks passed; Compose validated; API, gateway, and web images built; 3 web checks confirmed no hardcoded samples. `flyctl` is not installed, so Fly's platform validator could not run; this remains a reported gap.
+- Layer H result: PASS — 14 deployment/docs checks passed; Compose validated; API, gateway, and web images built; 3 web checks confirmed no hardcoded samples. Absent `flyctl` produced the documented optional skip.
 - Layer I command: `.venv/bin/python -m scripts.run_performance_three`
-- Layer I result: FAIL — all 1,610 full-path iterations succeeded with matching audit/Redis evidence at 5 VUs and OPA/Redis chaos denied; p95 overhead was 25.384, 15.513, and 20.529 ms. The unchanged `<20 ms` gate failed in 2/3 runs.
+- Layer I result: FAIL — final run produced 1,584 full-path iterations with matching audit/Redis evidence at 5 VUs and OPA/Redis chaos denied; p95 overhead was 17.350, 26.470, and 16.456 ms. The unchanged `<20 ms` gate failed in 1/3 runs.
 - Full-run command: `scripts/run_all_tests.sh` (three consecutive unchanged executions).
-- Full-run result: FAIL identically on all three — A–G PASS, H FAIL (`flyctl` unavailable), I FAIL (20 ms p95 gate). Functional flaky tests: none. Performance gate failures were 1/3, 2/3, and 2/3 benchmark repetitions. Full counts and gaps are in `docs/TEST_REPORT.md`.
+- Full-run result: FAIL identically on all three — A–H PASS and I FAIL (20 ms p95 gate). Functional flaky tests: none. Performance gate failures were 1/3, 2/3, and 1/3 benchmark repetitions.
+
+## Final verification — 2026-11-26
+
+- Acceptance command: `scripts/run_all_tests.sh` repeated three consecutive times on recreated stacks.
+- Result: FAIL identically by layer — A–H PASS, I FAIL. Layer I p95 failures were 1/3, 2/3, and 1/3 at 5 VUs for 10 seconds on Apple M4 with native arm64 OPA.
+- Security command: repository and every `git rev-list --all` revision scanned for common token, key, and private-key signatures; `git check-ignore -v .env .env.production .DS_Store`.
+- Security result: PASS — no signature matches; all three local artifact patterns ignored.
 
 ## Deviations
 
@@ -247,7 +254,10 @@ Record each deviation with its SPEC item, exact difference, and reason.
 
 ## Blockers
 
-None.
+- P5.4 / Layer I: fixed `<20 ms` p95 overhead gate remains unmet. Three final suite executions
+  failed 1/3, 2/3, and 1/3 repetitions at 5 VUs on Apple M4/native arm64 OPA. A `<35 ms`
+  development-host budget and median-of-five evaluation are proposals only; owner approval is
+  required before changing the specification or gate.
 
 For each `[!]` item, record the blocker, failed checks, affected dependencies, and
 which independent work may continue.

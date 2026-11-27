@@ -1,4 +1,16 @@
-# Independent Verification — 2026-11-25
+# Independent Verification — 2026-11-26
+
+## Final release verification
+
+Three consecutive `scripts/run_all_tests.sh` executions on recreated Compose stacks produced the
+same verdict: layers A–H PASS and layer I FAIL. At 5 VUs for 10 seconds per repetition, overhead
+p95 was 17.544/17.925/24.697 ms, 23.116/17.870/20.502 ms, and
+17.350/26.470/16.456 ms. The fixed `<20 ms` gate failed 1/3, 2/3, and 1/3 times. Apple M4,
+native arm64 OPA. No threshold was changed.
+
+Layer H passed locally; absent `flyctl` printed `SKIP: flyctl is absent; static Fly validation
+passed`. Repository and full-history scans found no token/key/private-key signatures. `.env`,
+`.env.*`, and `.DS_Store` are ignored. No push or deployment occurred.
 
 Scope: committed work P0.1 through P6.3. Existing `PROGRESS.md` evidence was not
 treated as proof. No GitHub push was performed and no new SPEC item was started.

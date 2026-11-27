@@ -34,18 +34,19 @@ guardrail, and forwarding checks all remain on the call path. See the full [spec
 ## Measured results
 
 These are measured values copied from [the benchmark record](docs/results.md), not projections.
-The recorded run used five concurrent k6 virtual users for ten seconds; OPA ran under amd64
-emulation on an Apple Silicon host.
+The recorded confirmation used five concurrent k6 virtual users for ten seconds on an Apple M4;
+OPA ran as native arm64. The required five-run set still failed the p95 gate in 5/5 runs; see the
+results record for every repetition.
 
 | Metric | Measured value |
 |---|---:|
-| Completed gateway iterations | 479 |
-| Direct p50 | 1.505 ms |
-| Direct p95 | 3.715 ms |
-| Gateway p50 | 13.182 ms |
-| Gateway p95 | 38.468 ms |
-| Gateway overhead p50 | 11.677 ms |
-| Gateway overhead p95 | 34.754 ms |
+| Completed gateway iterations | 497 |
+| Direct p50 | 1.210 ms |
+| Direct p95 | 1.760 ms |
+| Gateway p50 | 11.690 ms |
+| Gateway p95 | 19.190 ms |
+| Gateway overhead p50 | 10.480 ms |
+| Gateway overhead p95 | 17.430 ms |
 | OPA-down fail-closed | true |
 | Redis-down fail-closed | true |
 

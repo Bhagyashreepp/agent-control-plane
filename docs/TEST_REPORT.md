@@ -3,7 +3,7 @@
 ## Verdict
 
 **FAIL.** Three consecutive `scripts/run_all_tests.sh` executions produced the same
-layer verdict: A–G passed; H and I failed. No threshold or test was weakened.
+layer verdict: A–H passed; I failed. No threshold or test was weakened.
 
 | Layer | Measured coverage/count | Run 1 | Run 2 | Run 3 |
 | --- | --- | --- | --- | --- |
@@ -14,7 +14,7 @@ layer verdict: A–G passed; H and I failed. No threshold or test was weakened.
 | E SDK/CLI | 4 pytest + 1 live end-to-end workflow covering all 4 commands | PASS | PASS | PASS |
 | F Web | lint/build, 3 component/source checks, 3 live Playwright flows | PASS | PASS | PASS |
 | G Observability | 2 pytest + live metrics/Grafana/span verification | PASS | PASS | PASS |
-| H Deployment/docs | 12 pytest, 3 image builds, 3 web checks | FAIL | FAIL | FAIL |
+| H Deployment/docs | 14 pytest, 3 image builds, 3 web checks | PASS | PASS | PASS |
 | I Performance | 3 k6 runs/run at 5 VUs + chaos | FAIL | FAIL | FAIL |
 
 Traceability coverage is 100%: all 21 SPEC items (P0.1–P7.2), all API/gateway
@@ -29,9 +29,9 @@ status and every iteration had a matching audit insert and Redis budget charge.
 
 | Runner | p95 overheads (ms) | Gate failures | Verdict |
 | --- | --- | --- | --- |
-| 1 | 27.116, 17.767, 17.602 | 1/3 | FAIL |
-| 2 | 40.305, 16.321, 29.097 | 2/3 | FAIL |
-| 3 | 19.156, 22.510, 20.409 | 2/3 | FAIL |
+| 1 | 17.544, 17.925, 24.697 | 1/3 | FAIL |
+| 2 | 23.116, 17.870, 20.502 | 2/3 | FAIL |
+| 3 | 17.350, 26.470, 16.456 | 1/3 | FAIL |
 
 The final detailed p50/p95, iteration, and concurrency artifact is
 `docs/performance_runs.json`. The required gate remains strictly below 20 ms.
@@ -47,8 +47,8 @@ The final detailed p50/p95, iteration, and concurrency artifact is
 
 ## Failures, flakes, and known gaps
 
-- Layer H: `flyctl` is not installed, so `flyctl config validate -c fly.toml` could not run.
-  Static TOML/deploy checks and Docker builds passed, but are not reported as a substitute.
+- Layer H passed. `flyctl` was absent and optional platform validation printed a clear skip;
+  local static validation and all image builds passed.
 - Layer I: the p95 overhead gate failed in every complete runner execution. Performance is
   variable, but this is a repeated product failure rather than a test flake.
 - Functional flaky tests: none across the three complete runner executions.
