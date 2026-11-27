@@ -220,6 +220,8 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 - Layer A result: PASS — Ruff/format passed; 11 primitive/JWT/audit/budget/guardrail tests passed; 30 positive + 30 negative injection fixtures retained precision=1.0 and recall=1.0; 7/7 Rego tests passed.
 - Layer B command: `DATABASE_URL=.../control_plane_test .venv/bin/alembic downgrade base && ... upgrade head && ... python -m scripts.seed && .venv/bin/python -m pytest -q tests/test_auth.py tests/test_permissions.py tests/test_registry.py tests/test_governance_routes.py tests/test_approvals.py tests/test_budgets.py tests/test_revocation.py`
 - Layer B result: PASS — isolated test database migrated down/up and seeded; 31 real PostgreSQL/Redis API integration, six-role permission, registry, grant, approval, budget, revocation, cross-tenant, route-dependency, and logout tests passed.
+- Layer C command: `.venv/bin/ruff check gateway tests/gateway && .venv/bin/ruff format --check gateway tests/gateway && .venv/bin/python -m pytest -q tests/gateway tests/test_gateway.py tests/test_mock_tools.py tests/test_opa_fail_closed.py tests/test_revocation.py tests/test_secrets.py tests/test_budgets.py && .venv/bin/python -m scripts.chaos_test`
+- Layer C result: PASS — 8 real database/Redis/OPA gateway tests passed for token failure modes, tenant scoping, grants, four tools, approvals, revocation, budgets, secrets, and malformed input; live OPA-down and Redis-down checks both denied. Fixed malformed/unknown-key JWTs that previously escaped as 500 responses.
 
 ## Deviations
 

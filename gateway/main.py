@@ -40,10 +40,10 @@ def authenticate(authorization: str) -> dict[str, object]:
     if not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="bearer token required")
     token = authorization.removeprefix("Bearer ")
-    unverified = jwt.decode(token, options={"verify_signature": False})
     try:
+        unverified = jwt.decode(token, options={"verify_signature": False})
         claims = validate_agent_token(token, str(unverified.get("org_id")))
-    except jwt.PyJWTError as exc:
+    except (jwt.PyJWTError, KeyError) as exc:
         raise HTTPException(status_code=401, detail="invalid agent token") from exc
     if is_revoked(str(claims["agent_id"])):
         raise HTTPException(status_code=401, detail="agent revoked")
