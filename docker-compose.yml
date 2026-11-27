@@ -27,7 +27,7 @@ services:
       - "6379:6379"
 
   opa:
-    image: openpolicyagent/opa:0.70.0
+    image: openpolicyagent/opa:1.0.1-static
     command: ["run", "--server", "--addr=0.0.0.0:8181", "/policies"]
     volumes:
       - ./policies:/policies:ro

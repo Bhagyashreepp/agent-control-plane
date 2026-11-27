@@ -12,6 +12,7 @@ from api.main import app as api_app
 from api.models import Agent, User
 from api.permissions import Identity, current_identity
 from gateway.main import authenticate
+from gateway.revocation import authenticate_token_state
 from scripts.seed import ORG_ID
 
 
@@ -52,3 +53,28 @@ def test_revoke_blocks_next_call_and_records_latency() -> None:
     assert error.value.status_code == 401
     assert latency_ms < 1000
     api_app.dependency_overrides.clear()
+
+
+def test_authentication_state_is_checked_in_one_pipeline(monkeypatch) -> None:
+    calls: list[str] = []
+
+    class Pipeline:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return None
+
+        def get(self, *_args, **_kwargs):
+            calls.append("get")
+
+        def set(self, *_args, **_kwargs):
+            calls.append("set")
+
+        def execute(self):
+            calls.append("execute")
+            return [None, True]
+
+    monkeypatch.setattr("gateway.revocation.redis_client.pipeline", lambda **_kwargs: Pipeline())
+    assert authenticate_token_state("agent", "jti", 60) is None
+    assert calls == ["get", "set", "execute"]

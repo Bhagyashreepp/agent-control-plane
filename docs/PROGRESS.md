@@ -168,12 +168,14 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 - Repeatability result: PASS — run 1: 46 passed; run 2: 46 passed; run 3: 46 passed, consecutively against the same `control_plane_test` database.
 - Benchmark path: direct posts to the standalone mock tool; gateway posts to `/call` and executes RS256 JWT validation, Redis revocation/replay checks, grant/tool resolution, Redis budget charging, OPA evaluation, committed hash-chain audit insertion, and forwarding to the same mock tool.
 
-- [x] **P5.4 — CI security gates:** Lint, unit, Rego, authorization, attack, audit, and latency gates.
+- [!] **P5.4 — CI security gates:** Lint, unit, Rego, authorization, attack, audit, and latency gates.
   - Acceptance: The CI-equivalent local suite passes normally, fails after a deliberate permission defect, and passes again after restoration.
   - Acceptance command: `.venv/bin/python -m scripts.ci_security_gates`; add `registry:write` to the viewer role and rerun (expected failure); restore the permission map and rerun `.venv/bin/python -m scripts.ci_security_gates`.
   - Result: PASS — normal suite passed; deliberate viewer write permission failed 4 security tests; restored suite passed lint, 46 unit tests, 7 Rego tests, 216 authorization scenarios/properties, 6/6 attacks, audit verification, and the 17.856 ms p95 overhead gate (<20 ms).
   - Commit: `feat(P5.4): enforce CI security gates`
-  - Blocked reason:
+  - Corrective command: `PERFORMANCE_RUNS=5 .venv/bin/python -m scripts.run_performance_three`
+  - Corrective result: FAIL — native Apple M4, 5 VUs for 10 seconds; p95 overheads 29.418, 32.974, 37.119, 24.271, and 25.712 ms; all 2,188 full paths were audited and charged; OPA/Redis outages denied.
+  - Blocked reason: the unchanged `<20 ms` p95 gate failed in 5/5 runs. Stage p95 profiling identifies the mandatory ordered audit commit as dominant (11.450 ms in run 5); realistic measured development-host budget is `<35 ms`, pending owner approval. Median-of-five is proposed, not applied.
 
 ## P6 Observability, UI, and SDK
 

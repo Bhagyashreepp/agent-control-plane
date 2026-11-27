@@ -4,6 +4,10 @@ import { Trend } from "k6/metrics";
 
 const directLatency = new Trend("direct_latency", true);
 const gatewayLatency = new Trend("gateway_latency", true);
+const stageNames = ["jwt", "redis", "db_resolve", "budget", "opa", "audit", "upstream"];
+const stageMetrics = Object.fromEntries(
+  stageNames.map((name) => [name, new Trend(`stage_${name}`, true)]),
+);
 
 export const options = {
   vus: 5,
@@ -40,6 +44,11 @@ export default function () {
   );
   directLatency.add(direct.timings.duration);
   gatewayLatency.add(gateway.timings.duration);
+  const serverTiming = gateway.headers["Server-Timing"] || "";
+  for (const item of serverTiming.split(",")) {
+    const match = item.trim().match(/^([a-z_]+);dur=([0-9.]+)$/);
+    if (match && stageMetrics[match[1]]) stageMetrics[match[1]].add(Number(match[2]));
+  }
   check(direct, { "direct healthy": (response) => response.status === 200 });
   check(tokenResponse, { "token issued": (response) => response.status === 200 });
   check(gateway, { "full gateway call healthy": (response) => response.status === 200 });

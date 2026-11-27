@@ -1,9 +1,10 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from time import perf_counter
 
 import httpx
 import jwt
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -17,7 +18,7 @@ from api.observability import TOOL_CALLS, TOOL_COST, configure_observability
 from gateway.budgets import enforce_budget
 from gateway.guardrails import contains_prompt_injection, redact_value
 from gateway.policy import evaluate_policy
-from gateway.revocation import claim_token_once, is_revoked
+from gateway.revocation import authenticate_token_state
 from gateway.secrets import tool_credentials
 from gateway.tools import MOCK_TOOLS
 
@@ -36,7 +37,7 @@ class ToolCall(BaseModel):
     args: dict[str, object]
 
 
-def authenticate(authorization: str) -> dict[str, object]:
+def authenticate(authorization: str) -> tuple[dict[str, object], float, float]:
     if not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="bearer token required")
     token = authorization.removeprefix("Bearer ")
@@ -45,33 +46,53 @@ def authenticate(authorization: str) -> dict[str, object]:
         claims = validate_agent_token(token, str(unverified.get("org_id")))
     except (jwt.PyJWTError, KeyError) as exc:
         raise HTTPException(status_code=401, detail="invalid agent token") from exc
-    if is_revoked(str(claims["agent_id"])):
+    jwt_done = perf_counter()
+    token_state = authenticate_token_state(
+        str(claims["agent_id"]),
+        str(claims["jti"]) if claims.get("jti") else None,
+        int(claims["exp"]) - int(datetime.now(UTC).timestamp()),
+    )
+    if token_state == "revoked":
         raise HTTPException(status_code=401, detail="agent revoked")
-    if claims.get("jti") and not claim_token_once(
-        str(claims["jti"]), int(claims["exp"]) - int(datetime.now(UTC).timestamp())
-    ):
+    if token_state == "replay":
         raise HTTPException(status_code=401, detail="token replay detected")
-    return claims
+    if token_state == "unavailable":
+        raise HTTPException(status_code=401, detail="authentication state unavailable")
+    return claims, jwt_done, perf_counter()
 
 
 @app.post("/call")
-def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dict[str, object]:
-    claims = authenticate(authorization)
+def call_tool(
+    payload: ToolCall, response: Response, authorization: str = Header(default="")
+) -> dict[str, object]:
+    started = perf_counter()
+    claims, jwt_done, redis_done = authenticate(authorization)
     safe_args = redact_value(payload.args)
     with SessionLocal() as session:
-        tool = session.scalar(
-            select(Tool).where(Tool.org_id == claims["org_id"], Tool.name == payload.tool)
-        )
-        if tool is None:
-            raise HTTPException(status_code=404, detail="tool not found")
-        grant = session.scalar(
-            select(Grant).where(
-                Grant.org_id == claims["org_id"],
-                Grant.agent_id == claims["agent_id"],
-                Grant.tool_id == tool.id,
-                Grant.environment == claims["env"],
+        resolved = session.execute(
+            select(Tool, Grant, Budget, ToolVersion)
+            .join(
+                Grant,
+                (Grant.tool_id == Tool.id)
+                & (Grant.org_id == claims["org_id"])
+                & (Grant.agent_id == claims["agent_id"])
+                & (Grant.environment == claims["env"]),
+                isouter=True,
             )
-        )
+            .join(
+                Budget,
+                (Budget.org_id == claims["org_id"]) & (Budget.agent_id == claims["agent_id"]),
+                isouter=True,
+            )
+            .join(ToolVersion, ToolVersion.tool_id == Tool.id)
+            .where(Tool.org_id == claims["org_id"], Tool.name == payload.tool)
+            .order_by(ToolVersion.version.desc())
+            .limit(1)
+        ).first()
+        db_done = perf_counter()
+        if resolved is None:
+            raise HTTPException(status_code=404, detail="tool not found")
+        tool, grant, budget, version = resolved
         if grant is None:
             TOOL_CALLS.labels(str(claims["agent_id"]), "deny").inc()
             with session.begin_nested():
@@ -86,11 +107,6 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
                 )
             session.commit()
             raise HTTPException(status_code=403, detail="grant required")
-        budget = session.scalar(
-            select(Budget).where(
-                Budget.org_id == claims["org_id"], Budget.agent_id == claims["agent_id"]
-            )
-        )
         if budget is not None:
             reason = enforce_budget(
                 str(claims["agent_id"]),
@@ -104,11 +120,7 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
                 TOOL_CALLS.labels(str(claims["agent_id"]), "deny").inc()
                 raise HTTPException(status_code=429, detail=reason)
             TOOL_COST.labels(str(claims["agent_id"])).inc(float(safe_args.get("_cost", 0)))
-        version = session.scalar(
-            select(ToolVersion)
-            .where(ToolVersion.tool_id == tool.id)
-            .order_by(ToolVersion.version.desc())
-        )
+        budget_done = perf_counter()
         if version is None:
             raise HTTPException(status_code=503, detail="tool has no active version")
         decision = evaluate_policy(
@@ -117,6 +129,7 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
             args=safe_args,
             environment=str(claims["env"]),
         )
+        opa_done = perf_counter()
         if decision == "deny":
             TOOL_CALLS.labels(str(claims["agent_id"]), "deny").inc()
             with session.begin_nested():
@@ -168,6 +181,7 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
                 decision="allow",
             )
         session.commit()
+        audit_done = perf_counter()
         TOOL_CALLS.labels(str(claims["agent_id"]), "allow").inc()
         mock_name = version.endpoint.removeprefix("mock://")
         if mock_name in MOCK_TOOLS:
@@ -178,6 +192,16 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
             result = MOCK_TOOLS[mock_name](execution_args)
             if contains_prompt_injection(result):
                 raise HTTPException(status_code=502, detail="tool output blocked: prompt injection")
+            response.headers["Server-Timing"] = _server_timing(
+                started,
+                jwt_done,
+                redis_done,
+                db_done,
+                budget_done,
+                opa_done,
+                audit_done,
+                perf_counter(),
+            )
             return {"result": result}
         try:
             forwarded = tool_client.post(version.endpoint, json=safe_args)
@@ -187,4 +211,22 @@ def call_tool(payload: ToolCall, authorization: str = Header(default="")) -> dic
             raise HTTPException(status_code=502, detail="tool forwarding failed") from exc
         if contains_prompt_injection(result):
             raise HTTPException(status_code=502, detail="tool output blocked: prompt injection")
+        response.headers["Server-Timing"] = _server_timing(
+            started,
+            jwt_done,
+            redis_done,
+            db_done,
+            budget_done,
+            opa_done,
+            audit_done,
+            perf_counter(),
+        )
         return {"result": result}
+
+
+def _server_timing(*points: float) -> str:
+    names = ("jwt", "redis", "db_resolve", "budget", "opa", "audit", "upstream")
+    return ", ".join(
+        f"{name};dur={(end - start) * 1000:.3f}"
+        for name, start, end in zip(names, points[:-1], points[1:], strict=True)
+    )

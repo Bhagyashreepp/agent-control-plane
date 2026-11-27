@@ -51,11 +51,13 @@ def test_granted_is_200_and_no_grant_is_403() -> None:
         granted_id, denied_id = granted.id, denied.id
     client = TestClient(app)
     body = {"tool": tool_name, "args": {"issue": 1}}
-    assert (
-        client.post(
-            "/call", json=body, headers={"Authorization": f"Bearer {token(granted_id)}"}
-        ).status_code
-        == 200
+    allowed = client.post(
+        "/call", json=body, headers={"Authorization": f"Bearer {token(granted_id)}"}
+    )
+    assert allowed.status_code == 200
+    assert all(
+        stage in allowed.headers["server-timing"]
+        for stage in ("jwt", "redis", "db_resolve", "budget", "opa", "audit", "upstream")
     )
     assert (
         client.post(
