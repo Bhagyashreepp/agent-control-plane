@@ -25,7 +25,7 @@ class Client:
         self._expires_at = datetime.min.replace(tzinfo=UTC)
 
     def token(self) -> str:
-        if self._token and datetime.now(UTC) < self._expires_at - timedelta(seconds=30):
+        if self._token and datetime.now(UTC) + timedelta(seconds=30) < self._expires_at:
             return self._token
         response = self.http.post(
             "/token", json={"client_id": self.client_id, "client_secret": self.client_secret}

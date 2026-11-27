@@ -224,6 +224,8 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 - Layer C result: PASS — 8 real database/Redis/OPA gateway tests passed for token failure modes, tenant scoping, grants, four tools, approvals, revocation, budgets, secrets, and malformed input; live OPA-down and Redis-down checks both denied. Fixed malformed/unknown-key JWTs that previously escaped as 500 responses.
 - Layer D command: `.venv/bin/python -m scripts.generate_authz_scenarios && ... pytest -q tests/authz tests/attacks tests/test_audit.py tests/test_secrets.py tests/gateway/test_failure_modes.py && .venv/bin/python -m tests.attacks.run_attacks && ! docker compose logs api gateway | rg -i '<secret patterns>'`
 - Layer D result: PASS — authorization corpus extended from 216 to 222 cases with six failure modes; 9 property/attack/audit/secret/gateway tests passed; 6/6 attack classes blocked; audit UPDATE/DELETE and tampered-copy checks passed; live API/gateway logs contained none of the prohibited secret patterns.
+- Layer E command: `.venv/bin/ruff check scripts/test_live_sdk_cli.py sdk tests/test_sdk.py && .venv/bin/ruff format --check ... && .venv/bin/python -m pytest -q tests/test_sdk.py && .venv/bin/python -m scripts.test_live_sdk_cli`
+- Layer E result: PASS — 4 SDK/CLI regressions passed and the live stack exercised agent create, grant add, audit verify, revoke, split API/gateway URLs, forced token refresh, two allowed calls, and post-revoke denial. Fixed an expired-token refresh datetime underflow found by the live test.
 
 ## Deviations
 

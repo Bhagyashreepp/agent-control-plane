@@ -1,5 +1,6 @@
 import json
 import os
+from datetime import UTC, datetime
 from unittest.mock import patch
 
 import httpx
@@ -22,6 +23,10 @@ def test_client_fetches_once_and_calls_tool_with_bearer() -> None:
     assert client.call_tool("github.read_issue", {"number": 1})["result"]["ok"]
     assert client.call_tool("github.read_issue", {"number": 2})["result"]["ok"]
     assert [request.url.path for request in requests].count("/token") == 1
+
+    client._expires_at = datetime.min.replace(tzinfo=UTC)
+    assert client.call_tool("github.read_issue", {"number": 3})["result"]["ok"]
+    assert [request.url.path for request in requests].count("/token") == 2
 
 
 def test_client_can_use_separate_api_and_gateway_urls() -> None:
