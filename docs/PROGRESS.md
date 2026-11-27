@@ -228,6 +228,8 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 - Layer E result: PASS — 4 SDK/CLI regressions passed and the live stack exercised agent create, grant add, audit verify, revoke, split API/gateway URLs, forced token refresh, two allowed calls, and post-revoke denial. Fixed an expired-token refresh datetime underflow found by the live test.
 - Layer F command: `npm run lint --prefix web && npm run build --prefix web && npm test --prefix web && docker compose up --detach --build --wait web && npm run test:e2e --prefix web`
 - Layer F result: PASS — web lint/build and 3 component checks passed; 3 live Playwright tests passed for logout/relogin, unauthenticated redirect, registration, grants, destructive calls, self-approval denial, second-user approval, revocation/denied call, and audit verification.
+- Layer G command: `.venv/bin/ruff check scripts/test_live_observability.py tests/test_observability.py && .venv/bin/ruff format --check ... && .venv/bin/python -m pytest -q tests/test_observability.py && .venv/bin/python -m scripts.test_live_observability`
+- Layer G result: PASS — 2 configuration tests and the live observability check passed; both metrics endpoints exposed tool-call, cost, and approval-latency series; Grafana JSON validated; API/gateway logs contained emitted trace and span IDs.
 
 ## Deviations
 
