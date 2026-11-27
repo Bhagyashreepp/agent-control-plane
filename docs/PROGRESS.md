@@ -218,6 +218,8 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 
 - Layer A command: `.venv/bin/ruff check tests/unit tests/test_agent_identity.py tests/test_audit.py tests/test_budgets.py tests/test_guardrails.py && .venv/bin/ruff format --check ... && .venv/bin/python -m pytest -q tests/unit tests/test_agent_identity.py tests/test_audit.py tests/test_budgets.py tests/test_guardrails.py && docker run --rm -v "$PWD/policies:/policies:ro" openpolicyagent/opa:0.70.0 test /policies -v`
 - Layer A result: PASS — Ruff/format passed; 11 primitive/JWT/audit/budget/guardrail tests passed; 30 positive + 30 negative injection fixtures retained precision=1.0 and recall=1.0; 7/7 Rego tests passed.
+- Layer B command: `DATABASE_URL=.../control_plane_test .venv/bin/alembic downgrade base && ... upgrade head && ... python -m scripts.seed && .venv/bin/python -m pytest -q tests/test_auth.py tests/test_permissions.py tests/test_registry.py tests/test_governance_routes.py tests/test_approvals.py tests/test_budgets.py tests/test_revocation.py`
+- Layer B result: PASS — isolated test database migrated down/up and seeded; 31 real PostgreSQL/Redis API integration, six-role permission, registry, grant, approval, budget, revocation, cross-tenant, route-dependency, and logout tests passed.
 
 ## Deviations
 
