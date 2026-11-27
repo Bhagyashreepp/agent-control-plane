@@ -232,6 +232,8 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 - Layer G result: PASS — 2 configuration tests and the live observability check passed; both metrics endpoints exposed tool-call, cost, and approval-latency series; Grafana JSON validated; API/gateway logs contained emitted trace and span IDs.
 - Layer H command: `.venv/bin/python -m pytest -q tests/test_deployment.py tests/test_documentation.py tests/test_dev_session.py tests/test_compose_images.py tests/test_web_config.py && docker compose config --quiet && docker compose build api gateway web && npm test --prefix web`
 - Layer H result: PARTIAL — 12 deployment/docs checks passed; Compose validated; API, gateway, and web images built; 3 web checks confirmed no hardcoded samples. `flyctl` is not installed, so Fly's platform validator could not run; this remains a reported gap.
+- Layer I command: `.venv/bin/python -m scripts.run_performance_three`
+- Layer I result: FAIL — all 1,610 full-path iterations succeeded with matching audit/Redis evidence at 5 VUs and OPA/Redis chaos denied; p95 overhead was 25.384, 15.513, and 20.529 ms. The unchanged `<20 ms` gate failed in 2/3 runs.
 
 ## Deviations
 
