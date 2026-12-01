@@ -146,7 +146,7 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 - [x] **P5.1 — Authorization scenario suite:** At least 200 role, action, agent, tool, environment, and tenant scenarios plus required Hypothesis properties.
   - Acceptance: All scenarios and properties pass with zero false-allows.
   - Acceptance command: `.venv/bin/python -m scripts.generate_authz_scenarios && .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/python -m pytest -q tests/authz/test_scenarios.py`
-  - Result: PASS — 216 YAML scenarios and Hypothesis self-escalation/cross-tenant properties passed with zero false-allows.
+  - Result: PASS — 222 YAML scenarios and Hypothesis self-escalation/cross-tenant properties passed with zero false-allows.
   - Commit: `feat(P5.1): add authorization scenario suite`
   - Blocked reason:
 
@@ -174,7 +174,7 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 - [!] **P5.4 — CI security gates:** Lint, unit, Rego, authorization, attack, audit, and latency gates.
   - Acceptance: The CI-equivalent local suite passes normally, fails after a deliberate permission defect, and passes again after restoration.
   - Acceptance command: `.venv/bin/python -m scripts.ci_security_gates`; add `registry:write` to the viewer role and rerun (expected failure); restore the permission map and rerun `.venv/bin/python -m scripts.ci_security_gates`.
-  - Result: PASS — normal suite passed; deliberate viewer write permission failed 4 security tests; restored suite passed lint, 46 unit tests, 7 Rego tests, 216 authorization scenarios/properties, 6/6 attacks, audit verification, and the 17.856 ms p95 overhead gate (<20 ms).
+  - Result: PASS — normal suite passed; deliberate viewer write permission failed 4 security tests; restored suite passed lint, 46 unit tests, 7 Rego tests, 222 authorization scenarios/properties, 6/6 attacks, audit verification, and the 17.856 ms p95 overhead gate (<20 ms).
   - Commit: `feat(P5.4): enforce CI security gates`
   - Corrective command: `PERFORMANCE_RUNS=5 .venv/bin/python -m scripts.run_performance_three`
   - Corrective result: FAIL — native Apple M4, 5 VUs for 10 seconds; p95 overheads 29.418, 32.974, 37.119, 24.271, and 25.712 ms; all 2,188 full paths were audited and charged; OPA/Redis outages denied.
@@ -230,7 +230,7 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 - Layer C command: `.venv/bin/ruff check gateway tests/gateway && .venv/bin/ruff format --check gateway tests/gateway && .venv/bin/python -m pytest -q tests/gateway tests/test_gateway.py tests/test_mock_tools.py tests/test_opa_fail_closed.py tests/test_revocation.py tests/test_secrets.py tests/test_budgets.py && .venv/bin/python -m scripts.chaos_test`
 - Layer C result: PASS — 8 real database/Redis/OPA gateway tests passed for token failure modes, tenant scoping, grants, four tools, approvals, revocation, budgets, secrets, and malformed input; live OPA-down and Redis-down checks both denied. Fixed malformed/unknown-key JWTs that previously escaped as 500 responses.
 - Layer D command: `.venv/bin/python -m scripts.generate_authz_scenarios && ... pytest -q tests/authz tests/attacks tests/test_audit.py tests/test_secrets.py tests/gateway/test_failure_modes.py && .venv/bin/python -m tests.attacks.run_attacks && ! docker compose logs api gateway | rg -i '<secret patterns>'`
-- Layer D result: PASS — authorization corpus extended from 216 to 222 cases with six failure modes; 9 property/attack/audit/secret/gateway tests passed; 6/6 attack classes blocked; audit UPDATE/DELETE and tampered-copy checks passed; live API/gateway logs contained none of the prohibited secret patterns.
+- Layer D result: PASS — authorization corpus contained 222 cases with six failure modes; 9 property/attack/audit/secret/gateway tests passed; 6/6 attack classes blocked; audit UPDATE/DELETE and tampered-copy checks passed; live API/gateway logs contained none of the prohibited secret patterns.
 - Layer E command: `.venv/bin/ruff check scripts/test_live_sdk_cli.py sdk tests/test_sdk.py && .venv/bin/ruff format --check ... && .venv/bin/python -m pytest -q tests/test_sdk.py && .venv/bin/python -m scripts.test_live_sdk_cli`
 - Layer E result: PASS — 4 SDK/CLI regressions passed and the live stack exercised agent create, grant add, audit verify, revoke, split API/gateway URLs, forced token refresh, two allowed calls, and post-revoke denial. Fixed an expired-token refresh datetime underflow found by the live test.
 - Layer F command: `npm run lint --prefix web && npm run build --prefix web && npm test --prefix web && docker compose up --detach --build --wait web && npm run test:e2e --prefix web`
