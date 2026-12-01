@@ -17,6 +17,7 @@ from api.models import Agent, Approval, Budget, Grant, Tool, ToolVersion
 from api.observability import TOOL_CALLS, TOOL_COST, configure_observability
 from gateway.budgets import enforce_budget
 from gateway.guardrails import contains_prompt_injection, redact_value
+from gateway.http_tools import tool_request_auth, validate_tool_endpoint
 from gateway.policy import evaluate_policy
 from gateway.revocation import authenticate_token_state
 from gateway.secrets import tool_credentials
@@ -235,7 +236,23 @@ def call_tool(
             )
             return {"result": result}
         try:
-            forwarded = tool_client.post(version.endpoint, json=execution_args)
+            validate_tool_endpoint(version.endpoint)
+            credentials = tool_credentials(session, org_id=str(claims["org_id"]), tool_id=tool.id)
+            headers, basic_auth = tool_request_auth(
+                auth_type=version.auth_type,
+                credential_name=version.credential_name,
+                auth_header=version.auth_header,
+                credentials=credentials,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=503, detail="tool configuration invalid") from exc
+        try:
+            forwarded = tool_client.post(
+                version.endpoint,
+                json=execution_args,
+                headers=headers,
+                auth=basic_auth,
+            )
             forwarded.raise_for_status()
             result = forwarded.json()
         except (httpx.HTTPError, ValueError) as exc:

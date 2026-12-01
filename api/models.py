@@ -103,6 +103,9 @@ class ToolVersion(TenantModel):
     version: Mapped[int] = mapped_column(Integer)
     risk_tier: Mapped[RiskTier] = mapped_column(Enum(RiskTier, native_enum=False))
     endpoint: Mapped[str] = mapped_column(String(2048))
+    auth_type: Mapped[str] = mapped_column(String(32), default="none")
+    credential_name: Mapped[str | None] = mapped_column(String(128))
+    auth_header: Mapped[str | None] = mapped_column(String(128))
     __table_args__ = (
         Index("uq_tool_versions_org_version", "org_id", "tool_id", "version", unique=True),
     )

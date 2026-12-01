@@ -291,6 +291,22 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 - Phase 2 result: PASS — lint and format passed; the approval-binding migration downgraded and
   upgraded successfully; 26 approval, gateway, and authorization tests passed, including exact
   payload binding, successful resumed execution, and denial of one-time approval reuse.
+- **Approved stabilization phase 3 (P1.4/P4.4):** tool versions now declare `none`, `bearer`,
+  `api_key_header`, or `basic` HTTP authentication. The gateway decrypts the selected tenant
+  credential and injects it only into the outbound authentication header. Registration and
+  execution both reject embedded URL credentials, loopback/link-local/private literal targets,
+  cloud metadata hosts, unsupported schemes, and non-HTTPS production endpoints; explicit host
+  allowlisting supports controlled internal services.
+- Phase 3 acceptance command: `.venv/bin/ruff check api gateway tests/test_gateway.py
+  tests/test_registry.py tests/unit/test_http_tools.py && .venv/bin/ruff format --check api
+  gateway tests/test_gateway.py tests/test_registry.py tests/unit/test_http_tools.py &&
+  .venv/bin/alembic downgrade 83a1d73e96c2 && .venv/bin/alembic upgrade head &&
+  .venv/bin/python -m pytest -q tests/unit/test_http_tools.py tests/test_gateway.py
+  tests/test_registry.py tests/test_secrets.py tests/gateway/test_failure_modes.py`
+- Phase 3 result: PASS — lint and format passed; the tool-auth migration downgraded and upgraded;
+  16 adapter, SSRF, gateway, registry, secret, and failure-mode tests passed. The live gateway
+  regression confirms decrypted bearer credentials reach only the outbound header and never the
+  tool JSON body or agent response.
 
 Record each deviation with its SPEC item, exact difference, and reason.
 

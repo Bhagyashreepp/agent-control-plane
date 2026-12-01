@@ -48,3 +48,29 @@ def test_cross_tenant_is_404_and_viewer_cannot_create() -> None:
     assert client.post("/registry/tools", json={"name": "forbidden"}).status_code == 403
     assert client.post("/registry/agents", json={"name": "forbidden"}).status_code == 403
     app.dependency_overrides.clear()
+
+
+def test_tool_version_rejects_unsafe_endpoint_and_incomplete_auth() -> None:
+    suffix = uuid4().hex
+    app.dependency_overrides[current_identity] = lambda: identity("org_admin")
+    client = TestClient(app)
+    tool_id = client.post("/registry/tools", json={"name": f"secured-{suffix}"}).json()["id"]
+    path = f"/registry/tools/{tool_id}/versions"
+    assert (
+        client.post(
+            path, json={"risk_tier": "read", "endpoint": "http://127.0.0.1/admin"}
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            path,
+            json={
+                "risk_tier": "read",
+                "endpoint": "https://api.example.com/tool",
+                "auth_type": "bearer",
+            },
+        ).status_code
+        == 422
+    )
+    app.dependency_overrides.clear()

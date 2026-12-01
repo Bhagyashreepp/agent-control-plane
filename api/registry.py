@@ -3,13 +3,14 @@ from decimal import Decimal
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 from sqlalchemy import func, select
 
 from api.agent_identity import hash_secret
 from api.database import SessionLocal
 from api.models import Agent, AgentCredential, AgentVersion, Budget, Environment, Tool, ToolVersion
 from api.permissions import Identity, require_permission
+from gateway.http_tools import validate_tool_endpoint
 
 router = APIRouter(prefix="/registry", tags=["registry"])
 AgentWriter = Annotated[Identity, Depends(require_permission("agent:write"))]
@@ -34,6 +35,17 @@ class VersionCreate(BaseModel):
 class ToolVersionCreate(BaseModel):
     risk_tier: Literal["read", "write", "destructive", "external"]
     endpoint: str
+    auth_type: Literal["none", "bearer", "api_key_header", "basic"] = "none"
+    credential_name: str | None = None
+    auth_header: str | None = None
+
+    @model_validator(mode="after")
+    def validate_auth(self):
+        if self.auth_type in {"bearer", "api_key_header"} and not self.credential_name:
+            raise ValueError("credential_name is required for configured authentication")
+        if self.auth_type == "api_key_header" and not self.auth_header:
+            raise ValueError("auth_header is required for API-key authentication")
+        return self
 
 
 class CredentialCreate(BaseModel):
@@ -178,6 +190,10 @@ def version_tool(
     tool_id: str,
     identity: RegistryWriter,
 ) -> dict[str, object]:
+    try:
+        validate_tool_endpoint(payload.endpoint)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     with SessionLocal.begin() as session:
         tenant_item(session, Tool, tool_id, identity.org_id)
         version = (
@@ -192,6 +208,9 @@ def version_tool(
             version=version,
             risk_tier=payload.risk_tier,
             endpoint=payload.endpoint,
+            auth_type=payload.auth_type,
+            credential_name=payload.credential_name,
+            auth_header=payload.auth_header,
         )
         session.add(row)
         session.flush()
