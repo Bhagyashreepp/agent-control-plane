@@ -1,0 +1,34 @@
+name: Set up test stack
+description: Install project dependencies and initialize the local integration stack.
+
+runs:
+  using: composite
+  steps:
+    - name: Check out repository
+      uses: actions/checkout@v4
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+        cache: pip
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: "22"
+        cache: npm
+        cache-dependency-path: web/package-lock.json
+    - name: Install dependencies
+      shell: bash
+      run: python -m pip install -e '.[dev]' && npm ci --prefix web
+    - name: Generate development signing key
+      shell: bash
+      run: python -m scripts.generate_dev_key
+    - name: Start stack
+      shell: bash
+      run: docker compose up --detach --wait
+    - name: Run migrations
+      shell: bash
+      run: python -m alembic upgrade head
+    - name: Seed database
+      shell: bash
+      run: python -m scripts.seed

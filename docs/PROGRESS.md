@@ -234,6 +234,8 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 - Layer G result: PASS — 2 configuration tests and the live observability check passed; both metrics endpoints exposed tool-call, cost, and approval-latency series; Grafana JSON validated; API/gateway logs contained emitted trace and span IDs.
 - Layer H command: `.venv/bin/python -m pytest -q tests/test_deployment.py tests/test_documentation.py tests/test_dev_session.py tests/test_compose_images.py tests/test_web_config.py && docker compose config --quiet && docker compose build api gateway web && npm test --prefix web`
 - Layer H result: PASS — 14 deployment/docs checks passed; Compose validated; API, gateway, and web images built; 3 web checks confirmed no hardcoded samples. Absent `flyctl` produced the documented optional skip.
+- Layer H CI workflow corrective command: `docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:latest -color && PYTHON_BIN=.venv/bin/python ALEMBIC_BIN=.venv/bin/alembic SKIP_STACK_SETUP=1 ONLY_LAYER=H scripts/run_all_tests.sh`
+- Layer H CI workflow corrective result: PASS — actionlint reported zero findings; 16 deployment/docs/CI checks passed, including rejection of YAML merge keys and aliases plus Docker-backed actionlint; Compose validated; API, gateway, and web images built; 3 web checks passed.
 - Layer I command: `.venv/bin/python -m scripts.run_performance_three`
 - Layer I result: FAIL — final run produced 1,584 full-path iterations with matching audit/Redis evidence at 5 VUs and OPA/Redis chaos denied; p95 overhead was 17.350, 26.470, and 16.456 ms. The unchanged `<20 ms` gate failed in 1/3 runs.
 - Full-run command: `scripts/run_all_tests.sh` (three consecutive unchanged executions).

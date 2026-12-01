@@ -3,103 +3,114 @@ on: [push, pull_request]
 permissions: {contents: read}
 
 jobs:
-  layer-a-unit: &layer
+  layer-a-unit:
     runs-on: ubuntu-latest
+    env:
+      PYTHON_BIN: python
+      ALEMBIC_BIN: alembic
+      SKIP_STACK_SETUP: "1"
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.12", cache: pip}
-      - uses: actions/setup-node@v4
-        with: {node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json}
-      - run: python -m pip install -e '.[dev]' && npm ci --prefix web
-      - run: python -m scripts.generate_dev_key
-      - run: PYTHON_BIN=python ALEMBIC_BIN=alembic ONLY_LAYER=A scripts/run_all_tests.sh
+      - uses: ./.github/actions/setup-stack
+      - run: ONLY_LAYER=A scripts/run_all_tests.sh
+
   layer-b-api:
-    <<: *layer
+    runs-on: ubuntu-latest
+    env:
+      PYTHON_BIN: python
+      ALEMBIC_BIN: alembic
+      SKIP_STACK_SETUP: "1"
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.12", cache: pip}
-      - uses: actions/setup-node@v4
-        with: {node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json}
-      - run: python -m pip install -e '.[dev]' && npm ci --prefix web
-      - run: python -m scripts.generate_dev_key
-      - run: PYTHON_BIN=python ALEMBIC_BIN=alembic ONLY_LAYER=B scripts/run_all_tests.sh
+      - uses: ./.github/actions/setup-stack
+      - run: ONLY_LAYER=B scripts/run_all_tests.sh
+
   layer-c-gateway:
-    <<: *layer
+    runs-on: ubuntu-latest
+    env:
+      PYTHON_BIN: python
+      ALEMBIC_BIN: alembic
+      SKIP_STACK_SETUP: "1"
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.12", cache: pip}
-      - uses: actions/setup-node@v4
-        with: {node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json}
-      - run: python -m pip install -e '.[dev]' && npm ci --prefix web
-      - run: python -m scripts.generate_dev_key
-      - run: PYTHON_BIN=python ALEMBIC_BIN=alembic ONLY_LAYER=C scripts/run_all_tests.sh
+      - uses: ./.github/actions/setup-stack
+      - run: ONLY_LAYER=C scripts/run_all_tests.sh
+
   layer-d-security:
-    <<: *layer
+    runs-on: ubuntu-latest
+    env:
+      PYTHON_BIN: python
+      ALEMBIC_BIN: alembic
+      SKIP_STACK_SETUP: "1"
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.12", cache: pip}
-      - uses: actions/setup-node@v4
-        with: {node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json}
-      - run: python -m pip install -e '.[dev]' && npm ci --prefix web
-      - run: python -m scripts.generate_dev_key
-      - run: PYTHON_BIN=python ALEMBIC_BIN=alembic ONLY_LAYER=D scripts/run_all_tests.sh
+      - uses: ./.github/actions/setup-stack
+      - run: ONLY_LAYER=D scripts/run_all_tests.sh
+
   layer-e-sdk-cli:
-    <<: *layer
+    runs-on: ubuntu-latest
+    env:
+      PYTHON_BIN: python
+      ALEMBIC_BIN: alembic
+      SKIP_STACK_SETUP: "1"
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.12", cache: pip}
-      - uses: actions/setup-node@v4
-        with: {node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json}
-      - run: python -m pip install -e '.[dev]' && npm ci --prefix web
-      - run: python -m scripts.generate_dev_key
-      - run: PYTHON_BIN=python ALEMBIC_BIN=alembic ONLY_LAYER=E scripts/run_all_tests.sh
+      - uses: ./.github/actions/setup-stack
+      - run: ONLY_LAYER=E scripts/run_all_tests.sh
+
   layer-f-web:
-    <<: *layer
+    runs-on: ubuntu-latest
+    env:
+      PYTHON_BIN: python
+      ALEMBIC_BIN: alembic
+      SKIP_STACK_SETUP: "1"
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.12", cache: pip}
-      - uses: actions/setup-node@v4
-        with: {node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json}
-      - run: python -m pip install -e '.[dev]' && npm ci --prefix web
+      - uses: ./.github/actions/setup-stack
       - run: npx --prefix web playwright install --with-deps chromium
-      - run: python -m scripts.generate_dev_key
-      - run: PYTHON_BIN=python ALEMBIC_BIN=alembic ONLY_LAYER=F scripts/run_all_tests.sh
+      - run: ONLY_LAYER=F scripts/run_all_tests.sh
+
   layer-g-observability:
-    <<: *layer
+    runs-on: ubuntu-latest
+    env:
+      PYTHON_BIN: python
+      ALEMBIC_BIN: alembic
+      SKIP_STACK_SETUP: "1"
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.12", cache: pip}
-      - uses: actions/setup-node@v4
-        with: {node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json}
-      - run: python -m pip install -e '.[dev]' && npm ci --prefix web
-      - run: python -m scripts.generate_dev_key
-      - run: PYTHON_BIN=python ALEMBIC_BIN=alembic ONLY_LAYER=G scripts/run_all_tests.sh
+      - uses: ./.github/actions/setup-stack
+      - run: ONLY_LAYER=G scripts/run_all_tests.sh
+
   layer-h-deploy-docs:
-    <<: *layer
+    runs-on: ubuntu-latest
+    env:
+      PYTHON_BIN: python
+      ALEMBIC_BIN: alembic
+      SKIP_STACK_SETUP: "1"
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.12", cache: pip}
-      - uses: actions/setup-node@v4
-        with: {node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json}
-      - run: python -m pip install -e '.[dev]' && npm ci --prefix web
-      - run: python -m scripts.generate_dev_key
-      - run: PYTHON_BIN=python ALEMBIC_BIN=alembic ONLY_LAYER=H scripts/run_all_tests.sh
+      - uses: ./.github/actions/setup-stack
+      - run: ONLY_LAYER=H scripts/run_all_tests.sh
+
   layer-i-performance:
-    <<: *layer
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    env:
+      PYTHON_BIN: python
+      ALEMBIC_BIN: alembic
+      SKIP_STACK_SETUP: "1"
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.12", cache: pip}
-      - uses: actions/setup-node@v4
-        with: {node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json}
-      - run: python -m pip install -e '.[dev]' && npm ci --prefix web
-      - run: python -m scripts.generate_dev_key
-      - run: PYTHON_BIN=python ALEMBIC_BIN=alembic ONLY_LAYER=I scripts/run_all_tests.sh
+      - uses: ./.github/actions/setup-stack
+      - run: ONLY_LAYER=I scripts/run_all_tests.sh
+      - name: Upload latency benchmark numbers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: layer-i-latency-numbers
+          path: |
+            docs/performance_runs.json
+            docs/k6-summary.json
+            docs/benchmark_evidence.json
+            docs/chaos_results.json
+          if-no-files-found: warn

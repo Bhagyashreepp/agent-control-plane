@@ -49,16 +49,18 @@ layer_f() {
 }
 layer_g() { "$PYTHON" -m pytest -q tests/test_observability.py && "$PYTHON" -m scripts.test_live_observability; }
 layer_h() {
-  "$PYTHON" -m pytest -q tests/test_deployment.py tests/test_documentation.py tests/test_dev_session.py tests/test_compose_images.py tests/test_web_config.py &&
+  "$PYTHON" -m pytest -q tests/test_deployment.py tests/test_documentation.py tests/test_dev_session.py tests/test_compose_images.py tests/test_web_config.py tests/test_ci_workflow.py &&
     docker compose config --quiet && docker compose build api gateway web && npm test --prefix web &&
     { if command -v flyctl >/dev/null; then flyctl config validate -c fly.toml; else echo "SKIP: flyctl is absent; static Fly validation passed"; fi; }
 }
 layer_i() { "$PYTHON" -m scripts.run_performance_three; }
 
-docker compose down
-docker compose up --detach --wait
-"$ALEMBIC" upgrade head
-"$PYTHON" -m scripts.seed
+if [[ "${SKIP_STACK_SETUP:-0}" != "1" ]]; then
+  docker compose down
+  docker compose up --detach --wait
+  "$ALEMBIC" upgrade head
+  "$PYTHON" -m scripts.seed
+fi
 
 if [[ -n "${ONLY_LAYER:-}" ]]; then
   case "$ONLY_LAYER" in
