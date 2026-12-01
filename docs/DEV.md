@@ -76,7 +76,7 @@ editable package installation is not required.
 ## Fail-closed checks
 
 Run the same script before, during, and after each dependency outage. Every run uses a
-new agent, so revocation, replay, and budget state from an earlier run do not interfere.
+new agent, so revocation and budget state from an earlier run do not interfere.
 
 ```bash
 scripts/smoke.sh                         # expect ALLOWED=200, DENIED=403

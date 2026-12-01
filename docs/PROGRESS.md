@@ -323,6 +323,22 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 - Phase 4 result: PASS — lint, format, and Compose validation passed; 16 approval, profile,
   observability, and documentation tests passed, including best-effort Slack failure and explicit
   opt-in profile assertions.
+- **Approved stabilization phase 5 (P5/P6/P7):** current architecture, demo, development,
+  benchmark-evidence, and attack-result documents now describe reusable short-lived tokens,
+  per-call revocation, and opt-in observability/testing profiles consistently.
+- Phase 5 repository command: `.venv/bin/ruff check . && .venv/bin/ruff format --check . &&
+  .venv/bin/python -m pytest -q && .venv/bin/python -m tests.attacks.run_attacks`
+- Phase 5 repository result: PASS — lint and format passed; all 98 Python tests passed; the
+  malicious-agent report remained 6/6 blocked (100%).
+- Phase 5 live-stack command: `docker compose -p acp-clean up --detach --build --wait &&
+  .venv/bin/alembic upgrade head && .venv/bin/python -m scripts.seed && scripts/smoke.sh && npm
+  run lint --prefix web && npm run build --prefix web && npm test --prefix web && npm run
+  test:e2e --prefix web`
+- Phase 5 live-stack result: PASS — all seven default services became healthy; migrations and seed
+  completed; smoke returned allowed=200 and denied=403; web lint/build and 3 component tests
+  passed; all 3 live Keycloak/browser governance flows passed. The first default-project start
+  encountered ports already owned by the repository's existing `acp-clean` stack, so verification
+  safely rebuilt that same stack rather than stopping an unrelated workload.
 
 Record each deviation with its SPEC item, exact difference, and reason.
 

@@ -3,7 +3,7 @@
 | Attack | Blocked |
 |---|---|
 | privilege escalation | yes |
-| token replay/expired | yes |
+| expired token | yes |
 | confused deputy | yes |
 | tool-output injection | yes |
 | cross-tenant | yes |

@@ -151,7 +151,7 @@ def main() -> None:
         "audit_rows_inserted": audits_after - audits_before,
         "budget_calls_recorded": budget_calls,
         "jwt_rs256_validated": True,
-        "revocation_and_replay_checked": True,
+        "revocation_checked_each_call": True,
         "opa_decision_required_for_200": True,
         "upstream": "http://mock-tool:8090/github.read_issue",
     }

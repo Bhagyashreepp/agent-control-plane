@@ -28,7 +28,7 @@ flowchart LR
 ```
 
 The API owns human authentication, registries, credentials, approvals, and revocation. The
-gateway is the enforcement point: identity, replay/revocation, grant, budget, policy, audit,
+gateway is the enforcement point: identity/revocation, grant, budget, policy, audit,
 guardrail, and forwarding checks all remain on the call path. See the full [specification](docs/SPEC.md).
 
 ## Measured results
@@ -50,7 +50,7 @@ results record for every repetition.
 | OPA-down fail-closed | true |
 | Redis-down fail-closed | true |
 
-The benchmark includes JWT validation, Redis revocation and replay checks, grant resolution,
+The benchmark includes JWT validation, per-call Redis revocation checks, grant resolution,
 budget charging, OPA evaluation, a committed audit insert, and forwarding to the same mock
 tool used by the direct baseline. Reproduce it with the commands in [the results record](docs/results.md).
 
@@ -72,7 +72,7 @@ tool used by the direct baseline. Reproduce it with the commands in [the results
   restore the dependency before retrying.
 - PostgreSQL unavailable or audit insertion fails: the request cannot complete safely because
   grants and the durable decision record are unavailable.
-- Key mismatch or expired/replayed token: authentication fails; the SDK obtains a fresh token.
+- Key mismatch or expired token: authentication fails; the SDK obtains a fresh token.
 - Approval timeout or missing approver: destructive work remains paused and expires to denial.
 - Tool timeout, malformed output, or prompt-injection signal: the gateway returns failure or
   blocks the output; the decision remains observable through metrics and audit data.
@@ -108,7 +108,8 @@ directory and `0644` file mode so non-root local containers can read it. Never u
 this key in production.
 
 Open the dashboard at `http://localhost:3000`, API health at `http://localhost:8000/health`,
-gateway health at `http://localhost:8001/health`, and Grafana at `http://localhost:3001`.
+and gateway health at `http://localhost:8001/health`. Grafana is available at
+`http://localhost:3001` when the `observability` profile is running.
 Follow [the demo script](docs/DEMO.md) for the governance story and [deployment guide](docs/DEPLOY.md)
 for production configuration.
 

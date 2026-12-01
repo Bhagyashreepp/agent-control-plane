@@ -3,7 +3,7 @@
   "audit_rows_inserted": 533,
   "budget_calls_recorded": 533,
   "jwt_rs256_validated": true,
-  "revocation_and_replay_checked": true,
+  "revocation_checked_each_call": true,
   "opa_decision_required_for_200": true,
   "upstream": "http://mock-tool:8090/github.read_issue"
 }

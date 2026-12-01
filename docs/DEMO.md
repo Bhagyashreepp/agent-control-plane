@@ -17,7 +17,8 @@ docker compose up --build --detach --wait
 .venv/bin/python -m pytest -q
 ```
 
-Keep the dashboard (`http://localhost:3000`), Grafana (`http://localhost:3001`), and a terminal
+Start the observability profile, then keep the dashboard (`http://localhost:3000`), Grafana
+(`http://localhost:3001`), and a terminal
 visible. Use a seeded or test-created agent credential; never put its secret on screen or in logs.
 
 ## Walkthrough
@@ -40,7 +41,7 @@ visible. Use a seeded or test-created agent credential; never put its secret on 
 
 ## Expected outcomes
 
-- Ungranted, cross-tenant, replayed, revoked, over-budget, and policy-denied calls do not reach
+- Ungranted, cross-tenant, expired-token, revoked, over-budget, and policy-denied calls do not reach
   the tool.
 - Destructive work cannot self-approve and does not execute before approval.
 - Sensitive inputs are redacted from decision logs, and suspicious tool output is blocked.
@@ -59,4 +60,3 @@ The reset restores the read-only demo grant and hourly limits, clears revocation
 counters, and leaves the audit chain intact. For a failed local dependency, restore it with
 `docker compose up --detach --wait` and repeat the affected step. Production rollout and rollback
 steps are in the [deployment guide](DEPLOY.md).
-

@@ -44,7 +44,7 @@ budget; do not silently replace the current per-run 20 ms gate.
 
 ## Stage profile and OPA architecture comparison
 
-`Server-Timing` measured JWT validation, Redis revocation/replay, database resolution, budget,
+`Server-Timing` measured JWT validation, Redis revocation, database resolution, budget,
 OPA, ordered audit commit, and upstream forwarding. In native run 5 their p95 values were 0.663,
 1.020, 4.820, 0.905, 2.560, 11.450, and 2.390 ms respectively. The synchronous hash-chain audit
 transaction is the dominant cost. It remains on the critical path so decisions cannot be lost and
