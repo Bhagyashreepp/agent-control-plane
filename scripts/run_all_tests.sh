@@ -27,7 +27,8 @@ layer_a() {
     docker run --rm -v "$ROOT/policies:/policies:ro" openpolicyagent/opa:1.0.1-static test /policies -v
 }
 layer_b() {
-  DATABASE_URL=postgresql+psycopg://control_plane:local-development-only@localhost:5432/control_plane_test "$ALEMBIC" downgrade base &&
+  "$PYTHON" -m scripts.ensure_test_database &&
+    DATABASE_URL=postgresql+psycopg://control_plane:local-development-only@localhost:5432/control_plane_test "$ALEMBIC" downgrade base &&
     DATABASE_URL=postgresql+psycopg://control_plane:local-development-only@localhost:5432/control_plane_test "$ALEMBIC" upgrade head &&
     DATABASE_URL=postgresql+psycopg://control_plane:local-development-only@localhost:5432/control_plane_test "$PYTHON" -m scripts.seed &&
     "$PYTHON" -m pytest -q tests/test_auth.py tests/test_permissions.py tests/test_registry.py tests/test_governance_routes.py tests/test_approvals.py tests/test_budgets.py tests/test_revocation.py
