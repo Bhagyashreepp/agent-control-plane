@@ -55,26 +55,14 @@ def test_revoke_blocks_next_call_and_records_latency() -> None:
     api_app.dependency_overrides.clear()
 
 
-def test_authentication_state_is_checked_in_one_pipeline(monkeypatch) -> None:
+def test_short_lived_token_is_reusable_while_revocation_is_checked_each_time(monkeypatch) -> None:
     calls: list[str] = []
 
-    class Pipeline:
-        def __enter__(self):
-            return self
+    def get(_key: str):
+        calls.append("get")
+        return None
 
-        def __exit__(self, *_args):
-            return None
-
-        def get(self, *_args, **_kwargs):
-            calls.append("get")
-
-        def set(self, *_args, **_kwargs):
-            calls.append("set")
-
-        def execute(self):
-            calls.append("execute")
-            return [None, True]
-
-    monkeypatch.setattr("gateway.revocation.redis_client.pipeline", lambda **_kwargs: Pipeline())
+    monkeypatch.setattr("gateway.revocation.redis_client.get", get)
     assert authenticate_token_state("agent", "jti", 60) is None
-    assert calls == ["get", "set", "execute"]
+    assert authenticate_token_state("agent", "jti", 60) is None
+    assert calls == ["get", "get"]

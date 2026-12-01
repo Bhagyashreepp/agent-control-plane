@@ -259,7 +259,25 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 
 ## Deviations
 
-None.
+- **Approved stabilization phase 1 (P2.1/P4.3/P4.5/P5.2):** short-lived RS256 agent
+  JWTs are reusable until expiry instead of being consumed after one call. The former
+  single-use `jti` rule contradicted the SDK's documented token cache and broke the second
+  tool call. Redis revocation remains fail-closed and is checked on every call; expired-token,
+  revocation, and signature checks remain enforced. The malicious-agent case now verifies
+  expired-token rejection rather than classifying normal bearer-token reuse as replay.
+- **Approved stabilization phase 1 (P4.5):** the gateway now maintains separate original
+  execution arguments and redacted audit arguments. Previously it forwarded redacted PII to
+  tools, corrupting valid email/phone-bearing requests. Policy evaluation and execution use
+  original arguments; durable audit records use recursively redacted arguments.
+- Phase 1 acceptance command: `.venv/bin/ruff check gateway tests/test_gateway.py
+  tests/test_revocation.py tests/attacks && .venv/bin/ruff format --check gateway
+  tests/test_gateway.py tests/test_revocation.py tests/attacks && .venv/bin/python -m pytest -q
+  tests/test_gateway.py tests/test_revocation.py tests/test_sdk.py tests/test_guardrails.py
+  tests/attacks`
+- Phase 1 result: PASS — lint and format passed; 11 gateway, revocation, SDK, guardrail, and
+  attack tests passed. A regression proves the same short-lived JWT supports repeated calls,
+  revocation is checked each time, tools receive original PII, and audit rows retain only the
+  redacted value.
 
 Record each deviation with its SPEC item, exact difference, and reason.
 

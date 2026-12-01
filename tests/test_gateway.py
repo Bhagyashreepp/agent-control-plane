@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 
 from api.agent_identity import keys
 from api.database import SessionLocal
-from api.models import Agent, Environment, Grant, Tool, ToolVersion, User
+from api.models import Agent, AuditLog, Environment, Grant, Tool, ToolVersion, User
 from gateway.main import app
 from scripts.seed import ORG_ID
 
@@ -65,3 +65,45 @@ def test_granted_is_200_and_no_grant_is_403() -> None:
         ).status_code
         == 403
     )
+
+
+def test_execution_preserves_pii_while_audit_redacts_it() -> None:
+    suffix = uuid4().hex
+    recipient = "person@example.com"
+    with SessionLocal.begin() as session:
+        user = session.query(User).filter_by(org_id=ORG_ID).first()
+        agent = Agent(org_id=ORG_ID, name=f"pii-agent-{suffix}", owner_user_id=user.id)
+        tool = Tool(org_id=ORG_ID, name=f"email-read-risk-{suffix}")
+        session.add_all([agent, tool])
+        session.flush()
+        session.add(
+            ToolVersion(
+                org_id=ORG_ID,
+                tool_id=tool.id,
+                version=1,
+                risk_tier="read",
+                endpoint="mock://email.send",
+            )
+        )
+        session.add(
+            Grant(org_id=ORG_ID, agent_id=agent.id, tool_id=tool.id, environment=Environment.DEV)
+        )
+        agent_id, tool_name, tool_id = agent.id, tool.name, tool.id
+
+    response = TestClient(app).post(
+        "/call",
+        json={"tool": tool_name, "args": {"to": recipient}},
+        headers={"Authorization": f"Bearer {token(agent_id)}"},
+    )
+    assert response.status_code == 200
+    assert response.json()["result"]["accepted"] == [recipient]
+    with SessionLocal() as session:
+        audit = (
+            session.query(AuditLog)
+            .filter_by(org_id=ORG_ID, agent_id=agent_id, tool_id=tool_id, decision="allow")
+            .order_by(AuditLog.created_at.desc())
+            .first()
+        )
+        assert audit is not None
+        assert recipient not in audit.details
+        assert "[REDACTED]" in audit.details
