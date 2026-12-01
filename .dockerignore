@@ -1,0 +1,7 @@
+.git
+.venv
+.local
+**/__pycache__
+web/.next
+web/node_modules
+web/test-results

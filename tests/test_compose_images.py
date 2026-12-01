@@ -28,3 +28,9 @@ def test_api_and_gateway_wait_for_core_services_to_be_healthy() -> None:
         assert all(
             dependencies[name]["condition"] == "service_healthy" for name in expected_dependencies
         )
+
+
+def test_docker_context_excludes_generated_dependency_and_build_trees() -> None:
+    ignored = set(Path(".dockerignore").read_text().splitlines())
+
+    assert {".git", ".venv", "web/node_modules", "web/.next", "web/test-results"} <= ignored
