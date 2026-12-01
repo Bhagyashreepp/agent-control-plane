@@ -307,6 +307,22 @@ SPEC dependency order and may not be merged, skipped, or reordered.
   16 adapter, SSRF, gateway, registry, secret, and failure-mode tests passed. The live gateway
   regression confirms decrypted bearer credentials reach only the outbound header and never the
   tool JSON body or agent response.
+- **Approved stabilization phase 4 (P0.1/P4.1/P6.1):** the default Compose runtime no longer
+  starts the standalone mock tool, Prometheus, or Grafana; they are opt-in `testing` and
+  `observability` profiles. API startup no longer waits for OPA, which it does not call, and
+  gateway startup no longer waits for Keycloak, which is not on the agent authentication path.
+  Keycloak and OPA remain core because human OIDC and fail-closed Rego enforcement are explicit
+  specification requirements. Slack is now a best-effort notification: webhook failure cannot
+  roll back or hide a durable pending approval.
+- Phase 4 acceptance command: `.venv/bin/ruff check api/approvals.py
+  scripts/run_full_benchmark.py tests/test_approvals.py tests/test_compose_images.py &&
+  .venv/bin/ruff format --check api/approvals.py scripts/run_full_benchmark.py
+  tests/test_approvals.py tests/test_compose_images.py && docker compose config --quiet &&
+  .venv/bin/python -m pytest -q tests/test_approvals.py tests/test_compose_images.py
+  tests/test_observability.py tests/test_documentation.py`
+- Phase 4 result: PASS — lint, format, and Compose validation passed; 16 approval, profile,
+  observability, and documentation tests passed, including best-effort Slack failure and explicit
+  opt-in profile assertions.
 
 Record each deviation with its SPEC item, exact difference, and reason.
 

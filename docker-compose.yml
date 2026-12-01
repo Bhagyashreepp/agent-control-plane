@@ -66,8 +66,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      opa:
-        condition: service_healthy
       keycloak:
         condition: service_healthy
     healthcheck:
@@ -101,8 +99,6 @@ services:
       redis:
         condition: service_healthy
       opa:
-        condition: service_healthy
-      keycloak:
         condition: service_healthy
     environment:
       OPA_URL: http://opa:8181
@@ -139,6 +135,7 @@ services:
       - "3000:3000"
 
   mock-tool:
+    profiles: ["testing"]
     build:
       context: .
       dockerfile: gateway/Dockerfile
@@ -152,6 +149,7 @@ services:
       - "8090:8090"
 
   prometheus:
+    profiles: ["observability"]
     image: prom/prometheus:v3.1.0
     command: ["--config.file=/etc/prometheus/prometheus.yml"]
     volumes:
@@ -160,6 +158,9 @@ services:
       - "9090:9090"
 
   grafana:
+    profiles: ["observability"]
+    depends_on:
+      - prometheus
     image: grafana/grafana:11.4.0
     environment:
       GF_SECURITY_ADMIN_PASSWORD: local-development-only

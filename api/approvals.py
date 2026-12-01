@@ -25,14 +25,19 @@ def request_fingerprint(tool: str, args: dict[str, object]) -> str:
     return hashlib.sha256(canonical.encode()).hexdigest()
 
 
-def notify_slack(approval_id: str, tool_name: str) -> None:
+def notify_slack(approval_id: str, tool_name: str) -> bool:
     webhook = os.getenv("SLACK_WEBHOOK_URL")
-    if webhook:
+    if not webhook:
+        return False
+    try:
         httpx.post(
             webhook,
             json={"text": f"Approval {approval_id} requested for {tool_name}"},
             timeout=3,
         ).raise_for_status()
+    except httpx.HTTPError:
+        return False
+    return True
 
 
 class ApprovalDecision(BaseModel):

@@ -99,6 +99,10 @@ docker compose up --build --detach --wait
 .venv/bin/python -m pytest -q
 ```
 
+The default stack contains only the core identity, policy, persistence, API, gateway, and web
+services. Start optional operational or standalone test services with
+`docker compose --profile observability --profile testing up --detach --wait`.
+
 The generated signing key is a throwaway development credential with a `0755`
 directory and `0644` file mode so non-root local containers can read it. Never use
 this key in production.

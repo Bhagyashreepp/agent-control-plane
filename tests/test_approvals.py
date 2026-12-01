@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
+import httpx
 from fastapi.testclient import TestClient
 
 from api.agent_identity import keys
@@ -95,8 +96,18 @@ def test_slack_notifier_is_environment_configured_and_mockable(monkeypatch) -> N
         "api.approvals.httpx.post",
         lambda *args, **kwargs: calls.append((args, kwargs)) or Response(),
     )
-    notify_slack("approval-1", "sql.drop_table")
+    assert notify_slack("approval-1", "sql.drop_table")
     assert calls[0][0][0] == "https://hooks.example.invalid/test"
+
+
+def test_slack_failure_does_not_break_approval_creation(monkeypatch) -> None:
+    monkeypatch.setenv("SLACK_WEBHOOK_URL", "https://hooks.example.invalid/test")
+
+    def fail(*_args, **_kwargs):
+        raise httpx.ConnectError("unavailable")
+
+    monkeypatch.setattr("api.approvals.httpx.post", fail)
+    assert notify_slack("approval-1", "sql.drop_table") is False
 
 
 def test_approved_call_is_payload_bound_and_consumed_once() -> None:

@@ -111,6 +111,11 @@ def audit_count(agent_id: str) -> int:
 
 
 def main() -> None:
+    subprocess.run(
+        ["docker", "compose", "--profile", "testing", "up", "--detach", "--wait", "mock-tool"],
+        cwd=ROOT,
+        check=True,
+    )
     client_id, tool_name, agent_id = provision()
     redis_client = Redis.from_url(os.getenv("REDIS_URL", "redis://127.0.0.1:6379/0"))
     budget_key = f"budget:{agent_id}:{int(time.time()) // 3600}"
