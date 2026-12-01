@@ -141,7 +141,9 @@ class Approval(TenantModel):
     approver_user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), index=True)
     status: Mapped[str] = mapped_column(String(32), default="pending")
     request_payload: Mapped[str] = mapped_column(Text, default="{}")
+    request_hash: Mapped[str | None] = mapped_column(String(64))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class AuditLog(TenantModel):

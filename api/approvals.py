@@ -1,3 +1,5 @@
+import hashlib
+import json
 import os
 from datetime import UTC, datetime
 from typing import Annotated
@@ -14,6 +16,13 @@ from api.permissions import Identity, require_permission
 
 router = APIRouter(prefix="/approvals", tags=["approvals"])
 ApproverIdentity = Annotated[Identity, Depends(require_permission("approval:decide"))]
+
+
+def request_fingerprint(tool: str, args: dict[str, object]) -> str:
+    canonical = json.dumps(
+        {"tool": tool, "args": args}, sort_keys=True, separators=(",", ":"), default=str
+    )
+    return hashlib.sha256(canonical.encode()).hexdigest()
 
 
 def notify_slack(approval_id: str, tool_name: str) -> None:

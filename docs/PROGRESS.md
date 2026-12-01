@@ -278,6 +278,19 @@ SPEC dependency order and may not be merged, skipped, or reordered.
   attack tests passed. A regression proves the same short-lived JWT supports repeated calls,
   revocation is checked each time, tools receive original PII, and audit rows retain only the
   redacted value.
+- **Approved stabilization phase 2 (P4.1):** approval-required calls are now resumable by
+  retrying with an approval ID. Each approval stores a SHA-256 fingerprint of the canonical
+  tool and original arguments, is locked and validated against organization/agent/tool/expiry,
+  and transitions atomically from `approved` to `consumed` before execution. Payload changes,
+  expired approvals, and reuse are denied. This completes the formerly disconnected approval
+  decision and tool-execution workflow.
+- Phase 2 acceptance command: `.venv/bin/ruff check api gateway tests/test_approvals.py &&
+  .venv/bin/ruff format --check api gateway tests/test_approvals.py && .venv/bin/alembic
+  downgrade a86fbe2dc3e5 && .venv/bin/alembic upgrade head && .venv/bin/python -m pytest -q
+  tests/test_approvals.py tests/test_gateway.py tests/test_permissions.py`
+- Phase 2 result: PASS — lint and format passed; the approval-binding migration downgraded and
+  upgraded successfully; 26 approval, gateway, and authorization tests passed, including exact
+  payload binding, successful resumed execution, and denial of one-time approval reuse.
 
 Record each deviation with its SPEC item, exact difference, and reason.
 

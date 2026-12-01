@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 
 from api.agent_identity import validate_agent_token
-from api.approvals import notify_slack
+from api.approvals import notify_slack, request_fingerprint
 from api.audit import record_decision
 from api.database import SessionLocal
 from api.models import Agent, Approval, Budget, Grant, Tool, ToolVersion
@@ -35,6 +35,7 @@ def health() -> dict[str, str]:
 class ToolCall(BaseModel):
     tool: str
     args: dict[str, object]
+    approval_id: str | None = None
 
 
 def authenticate(authorization: str) -> tuple[dict[str, object], float, float]:
@@ -142,6 +143,35 @@ def call_tool(
                 )
             session.commit()
             raise HTTPException(status_code=403, detail="policy denied")
+        approval_used = False
+        if decision == "require_approval" and payload.approval_id:
+            approval = session.scalar(
+                select(Approval)
+                .where(
+                    Approval.id == payload.approval_id,
+                    Approval.org_id == claims["org_id"],
+                    Approval.agent_id == claims["agent_id"],
+                    Approval.tool_id == tool.id,
+                )
+                .with_for_update()
+            )
+            if approval is None:
+                raise HTTPException(status_code=404, detail="approval not found")
+            expires_at = approval.expires_at
+            if expires_at.tzinfo is None:
+                expires_at = expires_at.replace(tzinfo=UTC)
+            if expires_at <= datetime.now(UTC):
+                approval.status = "expired"
+                session.commit()
+                raise HTTPException(status_code=410, detail="approval expired")
+            if approval.status != "approved":
+                raise HTTPException(status_code=409, detail=f"approval is {approval.status}")
+            if approval.request_hash != request_fingerprint(payload.tool, execution_args):
+                raise HTTPException(status_code=403, detail="approval payload mismatch")
+            approval.status = "consumed"
+            approval.consumed_at = datetime.now(UTC)
+            approval_used = True
+            decision = "allow"
         if decision == "require_approval":
             TOOL_CALLS.labels(str(claims["agent_id"]), "require_approval").inc()
             with session.begin_nested():
@@ -161,6 +191,7 @@ def call_tool(
                 requester_user_id=agent.owner_user_id,
                 status="pending",
                 request_payload=ToolCall(tool=payload.tool, args=audit_args).model_dump_json(),
+                request_hash=request_fingerprint(payload.tool, execution_args),
                 expires_at=datetime.now(UTC) + timedelta(minutes=5),
             )
             session.add(approval)
@@ -178,6 +209,7 @@ def call_tool(
                 tool_id=tool.id,
                 args=audit_args,
                 decision="allow",
+                policy_version="v1+approval" if approval_used else "v1",
             )
         session.commit()
         audit_done = perf_counter()
