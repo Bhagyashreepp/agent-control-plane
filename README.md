@@ -31,6 +31,14 @@ The API owns human authentication, registries, credentials, approvals, and revoc
 gateway is the enforcement point: identity/revocation, grant, budget, policy, audit,
 guardrail, and forwarding checks all remain on the call path. See the full [specification](docs/SPEC.md).
 
+## Security scope
+
+Agent JWTs are reusable short-lived bearer tokens. A captured valid bearer token can be replayed
+until it expires or the agent is revoked; this is an accepted scope boundary, not a replay attack
+the gateway currently detects. Ten-minute token lifetimes, TLS in deployment, and a fail-closed
+Redis revocation check on every call limit exposure. A deployment requiring resistance to
+pre-revocation token theft needs sender-constrained tokens or a proof-of-possession design.
+
 ## Measured results
 
 These are measured values copied from [the benchmark record](docs/results.md), not projections.

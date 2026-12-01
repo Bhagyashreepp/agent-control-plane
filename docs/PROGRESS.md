@@ -150,10 +150,10 @@ SPEC dependency order and may not be merged, skipped, or reordered.
   - Commit: `feat(P5.1): add authorization scenario suite`
   - Blocked reason:
 
-- [x] **P5.2 — Malicious-agent attack suite:** Required privilege, token, deputy, injection, tenant, and OPA-down attacks.
+- [x] **P5.2 — Malicious-agent attack suite:** Privilege escalation, expired token, confused deputy, tool-output injection, cross-tenant, and OPA-down attacks.
   - Acceptance: All attacks are blocked, the results table reports 100%, and the runner exits nonzero if any attack succeeds.
   - Acceptance command: `docker compose up --detach --wait redis && .venv/bin/python -m tests.attacks.run_attacks && .venv/bin/python -m pytest -q tests/attacks/test_attacks.py`
-  - Result: PASS — 6/6 malicious-agent attack classes blocked (100.0%); runner exits nonzero on any unblocked attack and saved results table.
+  - Result: PASS — 6/6 malicious-agent attack classes blocked (100.0%): privilege escalation, expired token, confused deputy, tool-output injection, cross-tenant, and OPA-down. The suite does not claim to detect captured bearer-token replay before expiry or revocation; runner exits nonzero on any listed unblocked attack and saved results table.
   - Commit: `feat(P5.2): add malicious agent attack suite`
   - Blocked reason:
 
