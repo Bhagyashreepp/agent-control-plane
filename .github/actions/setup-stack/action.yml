@@ -25,7 +25,13 @@ runs:
       run: python -m scripts.generate_dev_key
     - name: Start stack
       shell: bash
-      run: docker compose up --detach --wait
+      run: docker compose up --detach --wait --wait-timeout 300
+    - name: Show stack diagnostics
+      if: failure()
+      shell: bash
+      run: |
+        docker compose ps -a
+        docker compose logs --tail 100 api gateway keycloak postgres
     - name: Run migrations
       shell: bash
       run: python -m alembic upgrade head

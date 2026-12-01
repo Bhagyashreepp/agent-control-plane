@@ -4,6 +4,7 @@ import subprocess
 from pathlib import Path
 
 WORKFLOW = Path(".github/workflows/ci.yml")
+SETUP_STACK = Path(".github/actions/setup-stack/action.yml")
 
 
 def test_ci_workflow_uses_no_yaml_merge_keys_or_aliases() -> None:
@@ -35,3 +36,11 @@ def test_ci_workflow_passes_actionlint_when_docker_is_available() -> None:
         check=True,
         timeout=120,
     )
+
+
+def test_setup_stack_has_timeout_and_failure_diagnostics() -> None:
+    action = SETUP_STACK.read_text()
+    assert "docker compose up --detach --wait --wait-timeout 300" in action
+    assert "if: failure()" in action
+    assert "docker compose ps -a" in action
+    assert "docker compose logs --tail 100 api gateway keycloak postgres" in action

@@ -1,3 +1,5 @@
+"""Generate a throwaway development key that must never be used in production."""
+
 import os
 from pathlib import Path
 
@@ -13,6 +15,7 @@ def main() -> None:
         print("local JWT key already exists")
         return
     DESTINATION.parent.mkdir(parents=True, exist_ok=True)
+    os.chmod(DESTINATION.parent, 0o755)
     private = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     DESTINATION.write_bytes(
         private.private_bytes(
@@ -21,7 +24,8 @@ def main() -> None:
             serialization.NoEncryption(),
         )
     )
-    os.chmod(DESTINATION, 0o600)
+    # Containers run as non-root users and need to read this local-only bind mount.
+    os.chmod(DESTINATION, 0o644)
     print("generated local JWT key")
 
 

@@ -99,6 +99,10 @@ docker compose up --build --detach --wait
 .venv/bin/python -m pytest -q
 ```
 
+The generated signing key is a throwaway development credential with a `0755`
+directory and `0644` file mode so non-root local containers can read it. Never use
+this key in production.
+
 Open the dashboard at `http://localhost:3000`, API health at `http://localhost:8000/health`,
 gateway health at `http://localhost:8001/health`, and Grafana at `http://localhost:3001`.
 Follow [the demo script](docs/DEMO.md) for the governance story and [deployment guide](docs/DEPLOY.md)

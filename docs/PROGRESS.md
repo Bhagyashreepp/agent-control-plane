@@ -16,6 +16,9 @@ SPEC dependency order and may not be merged, skipped, or reordered.
   - Acceptance command: `docker compose up --build --detach --wait && .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/python -m pytest -q && docker compose config --quiet && docker compose ps --format json | .venv/bin/python -c "...assert 7/7 healthy..." && .venv/bin/python -c "...validate CI YAML..."`
   - Result: PASS — Ruff passed; 8 files formatted; 2 tests passed; Compose configuration validated; 7/7 services healthy; CI workflow YAML valid; web dependency audit reported 0 vulnerabilities.
   - Commit: `feat(P0.1): establish monorepo service baseline`
+  - Linux CI corrective acceptance command: `docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:latest -color && .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/python -m pytest -q && docker compose config --quiet`
+  - Linux CI corrective result: PASS — actionlint reported zero findings; Ruff and formatting passed; all 81 tests passed, including exact `0755` development-key directory and `0644` key modes, failure diagnostics, the 300-second Compose wait timeout, and healthy core-service dependency gates; Compose configuration validated.
+  - Linux CI corrective commit: `fix(ci): make stack startup Linux-safe`
   - Blocked reason:
 
 ## P1 Data and Human Authentication

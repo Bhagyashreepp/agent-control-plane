@@ -16,3 +16,15 @@ def test_api_uses_compose_redis_for_revocation() -> None:
     compose = yaml.safe_load(Path("docker-compose.yml").read_text())
 
     assert compose["services"]["api"]["environment"]["REDIS_URL"] == "redis://redis:6379/0"
+
+
+def test_api_and_gateway_wait_for_core_services_to_be_healthy() -> None:
+    compose = yaml.safe_load(Path("docker-compose.yml").read_text())
+    expected_dependencies = {"postgres", "redis", "opa", "keycloak"}
+
+    for service_name in ("api", "gateway"):
+        dependencies = compose["services"][service_name]["depends_on"]
+        assert expected_dependencies <= dependencies.keys()
+        assert all(
+            dependencies[name]["condition"] == "service_healthy" for name in expected_dependencies
+        )
