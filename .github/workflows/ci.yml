@@ -59,7 +59,8 @@ jobs:
       - run: ONLY_LAYER=E scripts/run_all_tests.sh
 
   layer-f-web:
-    runs-on: ubuntu-latest
+    # Playwright 1.51 supports Ubuntu 24.04; pin until the browser toolchain is upgraded.
+    runs-on: ubuntu-24.04
     env:
       PYTHON_BIN: python
       ALEMBIC_BIN: alembic

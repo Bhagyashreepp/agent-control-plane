@@ -13,6 +13,13 @@ def test_ci_workflow_uses_no_yaml_merge_keys_or_aliases() -> None:
     assert re.search(r"(?:^|[\s\[,])\*[A-Za-z_][\w-]*", workflow, re.MULTILINE) is None
 
 
+def test_playwright_job_uses_supported_runner() -> None:
+    workflow = WORKFLOW.read_text()
+    layer_f = workflow.split("  layer-f-web:", 1)[1].split("\n  layer-g-observability:", 1)[0]
+    assert "runs-on: ubuntu-24.04" in layer_f
+    assert "playwright install --with-deps chromium" in layer_f
+
+
 def test_ci_workflow_passes_actionlint_when_docker_is_available() -> None:
     if shutil.which("docker") is None:
         return

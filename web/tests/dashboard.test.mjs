@@ -22,13 +22,22 @@ test("dashboard contains no hardcoded sample metrics or audit rows", async () =>
 });
 
 test("production dashboard serves an end-to-end response", async () => {
-  const server = spawn("node", [".next/standalone/server.js"], { cwd: new URL("..", import.meta.url), env: { ...process.env, PORT: "3210", HOSTNAME: "127.0.0.1" }, stdio: "ignore" });
+  const server = spawn("node", [".next/standalone/server.js"], { cwd: new URL("..", import.meta.url), env: { ...process.env, PORT: "3210", HOSTNAME: "127.0.0.1" }, stdio: ["ignore", "pipe", "pipe"] });
+  let diagnostics = "";
+  server.stdout.on("data", (chunk) => { diagnostics += chunk; });
+  server.stderr.on("data", (chunk) => { diagnostics += chunk; });
   try {
     let response;
+    let responseBody = "";
     for (let attempt = 0; attempt < 40; attempt += 1) {
-      try { response = await fetch("http://127.0.0.1:3210"); break; } catch { await new Promise((resolve) => setTimeout(resolve, 100)); }
+      try {
+        response = await fetch("http://127.0.0.1:3210");
+        responseBody = await response.text();
+        if (response.status === 200) break;
+      } catch {}
+      await new Promise((resolve) => setTimeout(resolve, 100));
     }
-    assert.equal(response?.status, 200);
-    assert.match(await response.text(), /Agent Control Plane/);
+    assert.equal(response?.status, 200, `standalone server response: ${responseBody}\n${diagnostics}`);
+    assert.match(responseBody, /Agent Control Plane/);
   } finally { server.kill("SIGTERM"); }
 });
