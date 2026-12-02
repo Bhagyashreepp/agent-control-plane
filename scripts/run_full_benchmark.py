@@ -4,6 +4,7 @@ import subprocess
 import time
 from decimal import Decimal
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from redis import Redis
 from sqlalchemy import func, select
@@ -121,28 +122,48 @@ def main() -> None:
     budget_key = f"budget:{agent_id}:{int(time.time()) // 3600}"
     redis_client.delete(budget_key)
     audits_before = audit_count(agent_id)
-    environment = os.environ.copy()
-    command = [
-        "docker",
-        "run",
-        "--rm",
-        "-v",
-        f"{ROOT / 'tests/load'}:/scripts:ro",
-        "-v",
-        f"{ROOT / 'docs'}:/results",
-        "-e",
-        f"CLIENT_ID={client_id}",
-        "-e",
-        f"CLIENT_SECRET={CLIENT_SECRET}",
-        "-e",
-        f"TOOL_NAME={tool_name}",
-        "grafana/k6:latest",
-        "run",
-        "--summary-export=/results/k6-summary.json",
-        "/scripts/gateway.js",
-    ]
-    subprocess.run(command, cwd=ROOT, env=environment, check=True)
-    summary = json.loads((ROOT / "docs/k6-summary.json").read_text())
+    compose_config = json.loads(
+        subprocess.check_output(["docker", "compose", "config", "--format", "json"], cwd=ROOT)
+    )
+    network = compose_config["networks"]["default"]["name"]
+    benchmark_env = {
+        "CLIENT_ID": client_id,
+        "CLIENT_SECRET": CLIENT_SECRET,
+        "TOOL_NAME": tool_name,
+        "DIRECT_URL": "http://mock-tool:8090/github.read_issue",
+        "GATEWAY_URL": "http://gateway:8001/call",
+        "TOKEN_URL": "http://api:8000/token",
+    }
+    with TemporaryDirectory(dir=ROOT / "docs") as result_dir:
+        summary_path = Path(result_dir) / "k6-summary.json"
+        command = [
+            "docker",
+            "run",
+            "--rm",
+            "--network",
+            network,
+            "--user",
+            f"{os.getuid()}:{os.getgid()}",
+            "-v",
+            f"{ROOT / 'tests/load'}:/scripts:ro",
+            "-v",
+            f"{result_dir}:/results",
+        ]
+        for name in benchmark_env:
+            command.extend(("-e", name))
+        command.extend(
+            (
+                "grafana/k6:latest",
+                "run",
+                "--summary-export=/results/k6-summary.json",
+                "/scripts/gateway.js",
+            )
+        )
+        result = subprocess.run(command, cwd=ROOT, env=os.environ | benchmark_env)
+        if summary_path.is_file():
+            (ROOT / "docs/k6-summary.json").write_text(summary_path.read_text())
+        result.check_returncode()
+        summary = json.loads(summary_path.read_text())
     iterations = int(summary["metrics"]["iterations"]["count"])
     audits_after = audit_count(agent_id)
     budget_calls = int(redis_client.hget(budget_key, "calls") or 0)

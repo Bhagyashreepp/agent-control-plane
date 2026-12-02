@@ -179,6 +179,9 @@ SPEC dependency order and may not be merged, skipped, or reordered.
   - Calibration: 29.418, 32.974, 37.119, 24.271, and 25.712 ms p95 overhead on Apple M4 at five concurrent users. All 2,188 calls were audited and charged, and OPA/Redis outages denied calls.
   - Updated gate command: `COMPOSE_PROJECT_NAME=agent-control-plane-fresh-final01gm2q SKIP_STACK_SETUP=1 scripts/run_all_tests.sh` (three consecutive executions).
   - Result: PASS — all three emitted `FINAL VERDICT: PASS` (layers A–I). Five-run median p95 overheads were 24.384, 20.288, 19.178 ms, each below 35 ms. [Full distribution](TEST_REPORT.md).
+  - GitHub Actions run #8 exited before evaluating the median. k6 could not write its summary as the image's default user, and its HTTP failure threshold was crossed while targeting Docker Desktop hostnames. The benchmark now uses the active Compose network and service names, and exports to a temporary directory as the invoking UID/GID.
+  - CI portability check: `COMPOSE_PROJECT_NAME=agent-control-plane-fresh-final01gm2q SKIP_STACK_SETUP=1 ONLY_LAYER=I scripts/run_all_tests.sh`.
+  - Result: PASS — `FINAL VERDICT: PASS` locally. Five p95 overheads at five concurrent users were 43.332, 21.149, 31.685, 44.918, 25.906 ms. Median 31.685 ms, with matching audit and budget counts and passing OPA/Redis chaos checks. Hosted CI verification is pending.
 
 
 ## P6 Observability, UI, and SDK
