@@ -6,6 +6,12 @@ async function login(page: Page, username: string, password: string) {
   await page.locator("#password").fill(password);
   await page.getByRole("button", { name: /sign in/i }).click();
   await expect(page).toHaveURL("http://localhost:3000/");
+  const cookies = await page.context().cookies(page.url());
+  expect(cookies).toContainEqual(expect.objectContaining({
+    name: "session",
+    value: expect.stringMatching(/.+/),
+    httpOnly: true,
+  }));
   await expect(page.getByRole("heading", { name: "Agent Control Plane" })).toBeVisible();
 }
 

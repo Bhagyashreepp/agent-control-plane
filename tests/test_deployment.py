@@ -25,7 +25,8 @@ def test_local_keycloak_and_session_configuration() -> None:
     realm = Path("infra/keycloak/realm.json").read_text()
     assert '"8080:8080"' in compose
     assert "KEYCLOAK_PUBLIC_URL: http://localhost:8080" in compose
-    assert "KEYCLOAK_URL: http://host.docker.internal:8080" in compose
+    assert "KEYCLOAK_URL: http://keycloak:8080" in compose
+    assert "POST_LOGIN_URL: http://localhost:3000" in compose
     assert "KC_HOSTNAME: http://localhost:8080" in compose
     assert "ENV: local" in compose
     assert '"http://localhost:8000/auth/callback"' in realm
