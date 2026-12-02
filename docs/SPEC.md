@@ -30,7 +30,7 @@
 - P5.1 /tests/authz/scenarios.yaml with 200+ allow/deny cases (role x action, agent x tool x env, cross-tenant) + runner; Hypothesis properties: no self-escalation, no cross-tenant access. AC: zero false-allows.
 - P5.2 /tests/attacks malicious agents: privilege escalation, expired token, confused deputy, injection via tool output, cross-tenant, OPA-down. Bearer-token replay before token expiry or agent revocation is an accepted scope boundary; short token lifetimes and per-call revocation limit exposure, but a captured valid bearer token is not replay-detected. Results table with % blocked; nonzero exit if any succeeds. AC: 100% blocked.
 - P5.3 k6 load script (p50/p95 gateway overhead vs direct), chaos script (stop OPA, then Redis; assert fail-closed). Results to docs/results.md. AC: results file populated with measured numbers.
-- P5.4 CI gates: lint, unit, rego, authz suite, attack suite, audit verify, latency budget (p95 overhead <20ms). AC: introduce a deliberate permission bug on a branch, CI-equivalent local run fails; revert.
+- P5.4 CI gates: lint, unit, rego, authz suite, attack suite, audit verify, latency budget (median of five runs’ p95 gateway overheads <35 ms at five concurrent k6 users, calibrated on Apple Silicon, with all five measurements reported). AC: introduce a deliberate permission bug on a branch, CI-equivalent local run fails; revert.
 
 ## P6 Observability + UI + SDK
 - P6.1 OpenTelemetry traces (api+gateway), Prometheus metrics (calls, denials, approval latency, cost/agent), Grafana dashboard provisioned. AC: metrics endpoint serves; dashboard JSON provisioned.

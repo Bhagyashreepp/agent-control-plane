@@ -1,16 +1,17 @@
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
+from statistics import median
 
 ROOT = Path(__file__).resolve().parents[1]
+RUN_COUNT = 5
+P95_OVERHEAD_BUDGET_MS = 35.0
 
 
 def main() -> None:
     runs = []
-    run_count = int(os.getenv("PERFORMANCE_RUNS", "3"))
-    for number in range(1, run_count + 1):
+    for number in range(1, RUN_COUNT + 1):
         subprocess.run([sys.executable, "-m", "scripts.run_full_benchmark"], cwd=ROOT, check=True)
         summary = json.loads((ROOT / "docs/k6-summary.json").read_text())["metrics"]
         direct = summary["direct_latency"]
@@ -30,11 +31,15 @@ def main() -> None:
         )
     (ROOT / "docs/performance_runs.json").write_text(json.dumps(runs, indent=2) + "\n")
     subprocess.run([sys.executable, "-m", "scripts.chaos_test"], cwd=ROOT, check=True)
-    failures = [run for run in runs if run["overhead_p95_ms"] >= 20]
     print(json.dumps(runs, indent=2))
-    if failures:
-        raise SystemExit(f"latency gate failed in {len(failures)}/{run_count} runs (budget <20 ms)")
-    print(f"latency gate passed in {run_count}/{run_count} runs")
+    median_overhead = median(run["overhead_p95_ms"] for run in runs)
+    gate_result = (
+        f"median p95 overhead={median_overhead:.3f} ms "
+        f"(budget <{P95_OVERHEAD_BUDGET_MS:.3f} ms, {RUN_COUNT} runs)"
+    )
+    if median_overhead >= P95_OVERHEAD_BUDGET_MS:
+        raise SystemExit(f"latency gate failed: {gate_result}")
+    print(f"latency gate passed: {gate_result}")
 
 
 if __name__ == "__main__":

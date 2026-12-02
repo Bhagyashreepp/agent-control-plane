@@ -1,35 +1,57 @@
 [
   {
     "run": 1,
-    "iterations": 556,
+    "iterations": 551,
     "concurrency": 5,
-    "direct_p50_ms": 1.1315,
-    "direct_p95_ms": 1.7251044999999998,
-    "gateway_p50_ms": 11.7979785,
-    "gateway_p95_ms": 19.075249749999998,
-    "overhead_p50_ms": 10.6664785,
-    "overhead_p95_ms": 17.350145249999997
+    "direct_p50_ms": 1.034541,
+    "direct_p95_ms": 1.6577704999999996,
+    "gateway_p50_ms": 11.536291,
+    "gateway_p95_ms": 20.2350835,
+    "overhead_p50_ms": 10.501750000000001,
+    "overhead_p95_ms": 18.577313
   },
   {
     "run": 2,
-    "iterations": 495,
+    "iterations": 545,
     "concurrency": 5,
-    "direct_p50_ms": 1.179208,
-    "direct_p95_ms": 2.5082542999999995,
-    "gateway_p50_ms": 12.834917,
-    "gateway_p95_ms": 28.97827499999999,
-    "overhead_p50_ms": 11.655709000000002,
-    "overhead_p95_ms": 26.47002069999999
+    "direct_p50_ms": 1.124709,
+    "direct_p95_ms": 2.0426333999999993,
+    "gateway_p50_ms": 11.946333,
+    "gateway_p95_ms": 21.133874600000002,
+    "overhead_p50_ms": 10.821624,
+    "overhead_p95_ms": 19.091241200000002
   },
   {
     "run": 3,
-    "iterations": 533,
+    "iterations": 530,
     "concurrency": 5,
-    "direct_p50_ms": 1.104083,
-    "direct_p95_ms": 1.6064581999999994,
-    "gateway_p50_ms": 12.112458,
-    "gateway_p95_ms": 18.062058199999996,
-    "overhead_p50_ms": 11.008375000000001,
-    "overhead_p95_ms": 16.455599999999997
+    "direct_p50_ms": 1.1590004999999999,
+    "direct_p95_ms": 2.1159539499999998,
+    "gateway_p50_ms": 12.271604,
+    "gateway_p95_ms": 21.293677299999995,
+    "overhead_p50_ms": 11.1126035,
+    "overhead_p95_ms": 19.177723349999994
+  },
+  {
+    "run": 4,
+    "iterations": 526,
+    "concurrency": 5,
+    "direct_p50_ms": 1.1208334999999998,
+    "direct_p95_ms": 1.9657912499999994,
+    "gateway_p50_ms": 12.424624999999999,
+    "gateway_p95_ms": 21.493343749999994,
+    "overhead_p50_ms": 11.303791499999999,
+    "overhead_p95_ms": 19.527552499999995
+  },
+  {
+    "run": 5,
+    "iterations": 525,
+    "concurrency": 5,
+    "direct_p50_ms": 1.102666,
+    "direct_p95_ms": 2.247666599999999,
+    "gateway_p50_ms": 12.098,
+    "gateway_p95_ms": 29.261308199999974,
+    "overhead_p50_ms": 10.995334000000001,
+    "overhead_p95_ms": 27.013641599999975
   }
 ]

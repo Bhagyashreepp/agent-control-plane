@@ -27,7 +27,7 @@ functions directly. A row is covered only when the named test or command exists 
 | P5.1 | 200+ authorization cases and Hypothesis properties | D | `tests/authz/test_scenarios.py` and `tests/authz/scenarios.yaml` |
 | P5.2 | Required malicious-agent attacks, 100% blocked | D | `tests/attacks/test_attacks.py`, `python -m tests.attacks.run_attacks` |
 | P5.3 | Three full-path k6 runs and dependency chaos | I | `tests/load/gateway.js`, `scripts/run_full_benchmark.py`, `scripts/chaos_test.py` |
-| P5.4 | Lint/unit/Rego/authz/attack/audit/20 ms gates | I | `scripts/ci_security_gates.py`; Layer I preserves the fixed threshold |
+| P5.4 | Lint/unit/Rego/authz/attack/audit/latency gates | I | `scripts/ci_security_gates.py`; Layer I gates the median of five p95 overheads at <35 ms |
 | P6.1 | API/gateway metrics, traces, Grafana provisioning | G | `tests/test_observability.py`, `tests/observability/test_live_observability.py` |
 | P6.2 | All dashboard governance views and workflows | F | `web/tests/dashboard.test.mjs`, `web/tests/e2e/governance.spec.ts` |
 | P6.3 | SDK refresh/split URLs and every cpctl command live | E | `tests/test_sdk.py`, `tests/sdk/test_live_sdk_cli.py` |
@@ -86,4 +86,4 @@ all six roles and every tenant-addressable route.
 | F Web | lint/build/component tests and live Playwright |
 | G Observability | live metrics, dashboard JSON, emitted span checks |
 | H Deployment/docs | image builds, deploy config, README/DEMO tests, sample-metric scan |
-| I Performance | three full-path k6 runs, chaos, fixed p95 overhead gate |
+| I Performance | five full-path k6 runs at five concurrent users, median p95 overhead <35 ms, and chaos |

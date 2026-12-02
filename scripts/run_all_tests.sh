@@ -54,7 +54,7 @@ layer_h() {
     docker compose config --quiet && docker compose build api gateway web && npm run build --prefix web && npm test --prefix web &&
     { if command -v flyctl >/dev/null; then flyctl config validate -c fly.toml; else echo "SKIP: flyctl is absent; static Fly validation passed"; fi; }
 }
-layer_i() { "$PYTHON" -m scripts.run_performance_three; }
+layer_i() { "$PYTHON" -m scripts.run_performance; }
 
 if [[ "${SKIP_STACK_SETUP:-0}" != "1" ]]; then
   docker compose down

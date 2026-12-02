@@ -43,8 +43,11 @@ pre-revocation token theft needs sender-constrained tokens or a proof-of-possess
 
 These are measured values copied from [the benchmark record](docs/results.md), not projections.
 The recorded confirmation used five concurrent k6 virtual users for ten seconds on an Apple M4;
-OPA ran as native arm64. The required five-run set still failed the p95 gate in 5/5 runs; see the
-results record for every repetition.
+OPA ran as native arm64 on Apple Silicon. The P5.4 gate requires the median of five runs’
+p95 gateway overheads to be below 35 ms. The five-run calibration at five concurrent users
+had a median of 29.418 ms, leaving 5.582 ms (19%) of headroom. The runner reports all five
+measurements so slow runs remain visible. The synchronous ordered audit commit was the largest
+measured cost and stays on the request path to durably record decisions in order.
 
 | Metric | Measured value |
 |---|---:|

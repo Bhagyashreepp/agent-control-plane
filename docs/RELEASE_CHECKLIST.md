@@ -19,14 +19,14 @@
 
 ## Known limitations
 
-- Layer I fails the unchanged `<20 ms` p95 overhead gate. The mandatory ordered audit commit is
-  the dominant stage. See `docs/results.md` for all measurements and the unapproved budget/gate
-  proposals.
+- The Layer I budget was calibrated at five concurrent users on Apple Silicon. The
+  synchronous ordered audit commit is the dominant measured stage. See [the benchmark
+  results](results.md).
 - Capacity, multi-region consistency, and disaster recovery have not been production-tested.
 
 ## Push and deploy after a host is chosen
 
-1. Resolve or explicitly accept the Layer I blocker; rerun `scripts/run_all_tests.sh` three times.
+1. Verify three successful `scripts/run_all_tests.sh` executions for the release commit.
 2. Review `git status`, commits, and `docs/TEST_REPORT.md`; create the release tag.
 3. Push the branch and tag to the selected remote; let CI finish before publishing images.
 4. Build immutable API, gateway, and web images from the tag and push them to the chosen registry.

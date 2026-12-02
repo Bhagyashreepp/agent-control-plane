@@ -95,7 +95,6 @@ jobs:
 
   layer-i-performance:
     runs-on: ubuntu-latest
-    continue-on-error: true
     env:
       PYTHON_BIN: python
       ALEMBIC_BIN: alembic

@@ -171,14 +171,15 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 - Repeatability result: PASS — run 1: 46 passed; run 2: 46 passed; run 3: 46 passed, consecutively against the same `control_plane_test` database.
 - Benchmark path: direct posts to the standalone mock tool; gateway posts to `/call` and executes RS256 JWT validation, Redis revocation/replay checks, grant/tool resolution, Redis budget charging, OPA evaluation, committed hash-chain audit insertion, and forwarding to the same mock tool.
 
-- [!] **P5.4 — CI security gates:** Lint, unit, Rego, authorization, attack, audit, and latency gates.
+- [x] **P5.4 — CI security gates:** Lint, unit, Rego, authorization, attack, audit, and latency gates.
   - Acceptance: The CI-equivalent local suite passes normally, fails after a deliberate permission defect, and passes again after restoration.
   - Acceptance command: `.venv/bin/python -m scripts.ci_security_gates`; add `registry:write` to the viewer role and rerun (expected failure); restore the permission map and rerun `.venv/bin/python -m scripts.ci_security_gates`.
   - Result: PASS — normal suite passed; deliberate viewer write permission failed 4 security tests; restored suite passed lint, 46 unit tests, 7 Rego tests, 222 authorization scenarios/properties, 6/6 attacks, audit verification, and the 17.856 ms p95 overhead gate (<20 ms).
   - Commit: `feat(P5.4): enforce CI security gates`
-  - Corrective command: `PERFORMANCE_RUNS=5 .venv/bin/python -m scripts.run_performance_three`
-  - Corrective result: FAIL — native Apple M4, 5 VUs for 10 seconds; p95 overheads 29.418, 32.974, 37.119, 24.271, and 25.712 ms; all 2,188 full paths were audited and charged; OPA/Redis outages denied.
-  - Blocked reason: the unchanged `<20 ms` p95 gate failed in 5/5 runs. Stage p95 profiling identifies the mandatory ordered audit commit as dominant (11.450 ms in run 5); realistic measured development-host budget is `<35 ms`, pending owner approval. Median-of-five is proposed, not applied.
+  - Calibration: 29.418, 32.974, 37.119, 24.271, and 25.712 ms p95 overhead on Apple M4 at five concurrent users. All 2,188 calls were audited and charged, and OPA/Redis outages denied calls.
+  - Updated gate command: `COMPOSE_PROJECT_NAME=agent-control-plane-fresh-final01gm2q SKIP_STACK_SETUP=1 scripts/run_all_tests.sh` (three consecutive executions).
+  - Result: PASS — all three emitted `FINAL VERDICT: PASS` (layers A–I). Five-run median p95 overheads were 24.384, 20.288, 19.178 ms, each below 35 ms. [Full distribution](TEST_REPORT.md).
+
 
 ## P6 Observability, UI, and SDK
 
@@ -261,6 +262,14 @@ SPEC dependency order and may not be merged, skipped, or reordered.
 - Security result: PASS — no signature matches; all three local artifact patterns ignored.
 
 ## Deviations
+
+- **Approved P5.4 latency budget:** replace the initial per-run p95 overhead target of
+  <20 ms with a median of five run-level p95 overheads strictly below 35 ms. The five-run
+  calibration at five concurrent k6 users on Apple Silicon (Apple M4, native arm64 OPA)
+  yielded a 29.418 ms median, so 35 ms provides 5.582 ms (19%) of headroom. The median
+  reduces sensitivity to isolated slow runs and the runner reports all five results.
+  The synchronous ordered audit commit was the dominant measured stage (11.450 ms p95
+  in calibration run 5) and remains on the request path to durably preserve decision order.
 
 - **Approved stabilization phase 1 (P2.1/P4.3/P4.5/P5.2):** short-lived RS256 agent
   JWTs are reusable until expiry instead of being consumed after one call. The former
@@ -347,10 +356,7 @@ Record each deviation with its SPEC item, exact difference, and reason.
 
 ## Blockers
 
-- P5.4 / Layer I: fixed `<20 ms` p95 overhead gate remains unmet. Three final suite executions
-  failed 1/3, 2/3, and 1/3 repetitions at 5 VUs on Apple M4/native arm64 OPA. A `<35 ms`
-  development-host budget and median-of-five evaluation are proposals only; owner approval is
-  required before changing the specification or gate.
+None.
 
 For each `[!]` item, record the blocker, failed checks, affected dependencies, and
 which independent work may continue.

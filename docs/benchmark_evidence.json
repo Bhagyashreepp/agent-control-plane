@@ -1,7 +1,7 @@
 {
-  "iterations": 533,
-  "audit_rows_inserted": 533,
-  "budget_calls_recorded": 533,
+  "iterations": 525,
+  "audit_rows_inserted": 525,
+  "budget_calls_recorded": 525,
   "jwt_rs256_validated": true,
   "revocation_checked_each_call": true,
   "opa_decision_required_for_200": true,
